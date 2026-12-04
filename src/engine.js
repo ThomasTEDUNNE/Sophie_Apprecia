@@ -199,6 +199,34 @@ export function inferConfig(headers){
     return {role,scale:20,weight:1};
   }).map((c,i,all)=>i===0&&!all.some(x=>x.role==="name")?{...c,role:"name"}:c);
 }
+
+/** Recherche exclusivement dans les lignes d'en-tête (jamais dans les notes des élèves). */
+export function detectColumnSettings(raw, index, firstDataIndex=1) {
+  let scale=null,weight=null;
+  const count=Math.max(1,Math.min(firstDataIndex,raw.length));
+  for(let row=count-1;row>=0;row--){
+    const cell=String(raw[row]?.[index]??"").trim();
+    if(!cell)continue;
+    const slash=cell.match(/\/\s*(\d+(?:[.,]\d+)?)\s*(?:pts?\.?|points?)?\s*$/i);
+    // Éviter les dates complètes et les valeurs non positives.
+    if(slash && (cell.match(/\//g)||[]).length===1){
+      const n=normalizeNumber(slash[1]);
+      if(scale===null&&n!==null&&n>0)scale=n;
+      const prefix=cell.slice(0,slash.index).trim();
+      const coef=prefix.match(/^(?:coef(?:ficient)?\.?\s*[:=]?\s*)?(\d+(?:[.,]\d+)?)\s*[-–—]?\s*$/i)||prefix.match(/\bcoef(?:ficient)?\.?\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*[-–—]?\s*$/i);
+      if(weight===null&&coef){const w=normalizeNumber(coef[1]);if(w!==null&&w>0)weight=w;}
+    } else if(row>0&&weight===null){
+      const w=normalizeNumber(cell);
+      if(w!==null&&w>0)weight=w;
+    }
+  }
+  return {scale:scale??20,weight:weight??1,detectedScale:scale!==null,detectedWeight:weight!==null};
+}
+export function applyColumnDetection(config, raw, index, firstDataIndex) {
+  const d=detectColumnSettings(raw,index,firstDataIndex);
+  return {...config,scale:config.manualScale?config.scale:d.scale,weight:config.manualWeight?config.weight:d.weight,detectedScale:d.detectedScale,detectedWeight:d.detectedWeight};
+}
+
 export function buildRows(rawRows, config, firstDataIndex=1) {
   const nameIndex=config.findIndex(c=>c.role==="name"), firstIndex=config.findIndex(c=>c.role==="firstname");
   if(nameIndex<0)throw Error("Sélectionnez une colonne Nom.");
