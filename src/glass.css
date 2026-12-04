@@ -357,3 +357,10 @@ html{scrollbar-gutter:stable}
   .student-header{flex-wrap:wrap}
   .tones{flex-wrap:wrap;max-width:100%}
 }
+
+/* Action principale en haut de la configuration, sans recouvrir les tableaux. */
+.config-panel{padding-bottom:24px}
+.config-panel .config-title{position:sticky;top:8px;z-index:10;align-items:center;padding:8px 10px;margin:-8px -10px 6px;border-radius:14px;background:#f4faf5d9;backdrop-filter:blur(16px) saturate(135%);-webkit-backdrop-filter:blur(16px) saturate(135%)}
+.generate-glass{padding:7px;border-radius:14px;background:linear-gradient(135deg,#ffffffb8,#d9eee399);border:1px solid #ffffffef;box-shadow:0 6px 20px #184c4020,inset 0 1px 0 #ffffffd9;backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%)}
+.generate-glass .primary{padding:11px 16px;border-radius:10px}
+@media(max-width:760px){.config-panel .config-title{position:static;margin:0 0 8px;padding:0;background:transparent;backdrop-filter:none}.generate-glass{max-width:100%}.generate-glass .primary{font-size:.84rem;padding:9px 10px}}
