@@ -1,5 +1,6 @@
 name: SOPHIE V2 - vérifications et Pages
 on:
+  workflow_dispatch:
   push:
     branches: [v2-glass]
 permissions:
@@ -30,7 +31,6 @@ jobs:
         with:
           path: build
   deploy:
-    if: ${{ vars.SOPHIE_V2_PAGES == 'true' }}
     needs: build
     runs-on: ubuntu-latest
     environment:
