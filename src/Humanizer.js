@@ -53,7 +53,8 @@ export default function Humanizer({rows}) {
   function toggleObservation(item,label,phrase){
     const selected=item.tags.includes(label);
     const tags=selected?item.tags.filter(t=>t!==label):[...item.tags,label];
-    const text=selected?(item.text.endsWith(phrase)?item.text.slice(0,-phrase.length).trimEnd():item.text):item.text.includes(phrase)?item.text:[item.text.trim(),phrase].filter(Boolean).join(" ");
+    const index=item.text.lastIndexOf(phrase);
+    const text=selected?(index>=0?[item.text.slice(0,index).trimEnd(),item.text.slice(index+phrase.length).trimStart()].filter(Boolean).join(" "):item.text):item.text.includes(phrase)?item.text:[item.text.trim(),phrase].filter(Boolean).join(" ");
     if(!selected&&text.length>LIMIT){patch(item.id,{error:"Cette précision dépasserait 300 caractères. Raccourcissez le texte avant de l’ajouter."});return;}
     patch(item.id,{tags,text,error:""});
   }
