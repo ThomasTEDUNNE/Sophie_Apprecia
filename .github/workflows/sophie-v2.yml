@@ -39,3 +39,26 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v4
         id: deployment
+  diagnostic-ia:
+    # Test ponctuel, déclenché uniquement par un commit portant ce marqueur.
+    if: ${{ contains(github.event.head_commit.message, '[diagnostic-ia]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Tester le service historique avec une phrase entièrement fictive
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const source = fs.readFileSync('src/humanizerService.js','utf8');
+          const service = await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+          try {
+            const result = await service.humanizeGeneratedTemplate("Des résultats satisfaisants. Les acquis théoriques restent à consolider.");
+            console.log("Service IA accessible : "+Object.keys(result).length+"/3 variantes valides.");
+          } catch (e) {
+            console.error("Diagnostic IA : "+e.message);
+            process.exitCode = 1;
+          }
+          JS
