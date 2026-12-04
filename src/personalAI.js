@@ -63,7 +63,11 @@ export async function personalBatch(config,templates,signal){
   }
   let parsed;try{parsed=JSON.parse(String(raw||"").trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,""));}catch{throw Error("Réponse IA illisible.");}
   if(!Array.isArray(parsed.items))throw Error("Réponse IA incomplète.");
-  return templates.map((_,i)=>validateVariants(parsed.items.find(x=>x.id===i)));
+  // Une entrée absente ou invalide ne doit pas annuler les autres profils du lot.
+  return templates.map((_,i)=>{
+    const entry=parsed.items.find(x=>x&&x.id===i);
+    try{return validateVariants(entry);}catch{return {};}
+  });
 }
 export async function autoConnect(config,signal){
   const models=await discoverModels(config,signal);
