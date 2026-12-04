@@ -55,10 +55,30 @@ export function localVariant(base, tone) {
 // jamais la ligne élève, ses identifiants, ses notes, ni un texte édité.
 export async function humanizeGeneratedTemplate(template, signal) {
   if (typeof template !== "string" || !template.trim() || /[0-9]/.test(template) || template.length > 2000) throw new Error("Modèle de texte non admissible.");
-  const res = await fetch(endpoint, {method:"POST", headers:{"Content-Type":"application/json", apikey:publicKey, Authorization:"Bearer "+publicKey}, body:JSON.stringify({text:template}), signal, credentials:"omit", referrerPolicy:"no-referrer"});
-  if (!res.ok) throw new Error("Humaniseur indisponible ("+res.status+").");
-  const data = await res.json();
-  if (data.error) throw new Error("Humaniseur indisponible.");
+  const abort=new AbortController();
+  const onAbort=()=>abort.abort();
+  if(signal?.aborted)abort.abort();else signal?.addEventListener("abort",onAbort,{once:true});
+  const timer=setTimeout(()=>abort.abort(),35000);
+  let data;
+  try {
+    const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json",apikey:publicKey,Authorization:"Bearer "+publicKey},body:JSON.stringify({text:template}),signal:abort.signal,credentials:"omit",referrerPolicy:"no-referrer"});
+    if(!res.ok){
+      const detail=await res.json().catch(()=>({}));
+      const msg=String(detail.error??detail.message??"");
+      if(res.status===401||res.status===403)throw Error("Accès IA refusé ("+res.status+"). Vérifiez la configuration Supabase.");
+      if(res.status===429||/trop de requêtes/i.test(msg))throw Error("Quota IA ou limite de requêtes atteint. Réessayez plus tard.");
+      if(res.status===402||/crédits épuisés/i.test(msg))throw Error("Crédits Lovable IA épuisés.");
+      if(/LOVABLE_API_KEY/i.test(msg))throw Error("Clé serveur Lovable non configurée.");
+      if(res.status===404)throw Error("Fonction Supabase humanize introuvable (404).");
+      throw Error("Humaniseur indisponible (HTTP "+res.status+").");
+    }
+    data=await res.json();
+    if(data.error)throw Error("Le service IA a retourné une erreur.");
+  } catch(e) {
+    if(abort.signal.aborted)throw Error(signal?.aborted?"Reformulation interrompue.":"Délai IA dépassé (35 s).");
+    if(e instanceof TypeError)throw Error("Connexion IA impossible (réseau ou CORS).");
+    throw e;
+  } finally {clearTimeout(timer);signal?.removeEventListener("abort",onAbort);}
   const result = {};
   for (const tone of TONES) {
     const value = typeof data[tone] === "string" ? data[tone].trim() : "";
