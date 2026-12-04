@@ -201,24 +201,24 @@ export function inferConfig(headers){
 }
 
 /** Recherche exclusivement dans les lignes d'en-tête (jamais dans les notes des élèves). */
-export function detectColumnSettings(raw, index, firstDataIndex=1) {
+export function detectColumnSettings(raw,index,firstDataIndex=1) {
   let scale=null,weight=null;
   const count=Math.max(1,Math.min(firstDataIndex,raw.length));
   for(let row=count-1;row>=0;row--){
     const cell=String(raw[row]?.[index]??"").trim();
     if(!cell)continue;
-    const slash=cell.match(/\/\s*(\d+(?:[.,]\d+)?)\s*(?:pts?\.?|points?)?\s*$/i);
-    // Éviter les dates complètes et les valeurs non positives.
-    if(slash && (cell.match(/\//g)||[]).length===1){
-      const n=normalizeNumber(slash[1]);
+    // Un coefficient doit être explicite : 2-/30, coef 2 /30, coef 2.
+    // Les dates 12/20, 12/12/2026, 12-12-2026 et nombres isolés sont ignorés.
+    const explicit=cell.match(/^(\d+(?:[.,]\d+)?)\s*[-–—]\s*\/\s*(\d+(?:[.,]\d+)?)\s*$/);
+    const labelled=cell.match(/\bcoef(?:ficient)?\.?\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*(?:[-–—]\s*)?(?:\/\s*(\d+(?:[.,]\d+)?))?\s*$/i);
+    if(explicit||labelled){
+      const m=explicit||labelled,w=normalizeNumber(m[1]),n=normalizeNumber(m[2]);
+      if(weight===null&&w!==null&&w>0)weight=w;
       if(scale===null&&n!==null&&n>0)scale=n;
-      const prefix=cell.slice(0,slash.index).trim();
-      const coef=prefix.match(/^(?:coef(?:ficient)?\.?\s*[:=]?\s*)?(\d+(?:[.,]\d+)?)\s*[-–—]?\s*$/i)||prefix.match(/\bcoef(?:ficient)?\.?\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*[-–—]?\s*$/i);
-      if(weight===null&&coef){const w=normalizeNumber(coef[1]);if(w!==null&&w>0)weight=w;}
-    } else if(row>0&&weight===null){
-      const w=normalizeNumber(cell);
-      if(w!==null&&w>0)weight=w;
+      continue;
     }
+    const slash=cell.match(/(?:^|\s)\/\s*(\d+(?:[.,]\d+)?)\s*(?:pts?\.?|points?)?\s*$/i);
+    if(slash){const n=normalizeNumber(slash[1]);if(scale===null&&n!==null&&n>0)scale=n;}
   }
   return {scale:scale??20,weight:weight??1,detectedScale:scale!==null,detectedWeight:weight!==null};
 }
