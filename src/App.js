@@ -17,7 +17,11 @@ export default function App(){
       if(data.length){const width=data.reduce((max,row)=>Math.max(max,row.length),0);data[0]=Array.from({length:width},(_,i)=>data[0][i]??"");}
       if(data.length<2)throw Error("Le tableau doit contenir au moins une ligne d’en-tête et une ligne de données.");
       if(rows.length&&!window.confirm("Remplacer la classe en cours ? Les appréciations et le suivi des copies seront effacés."))return;
-      setRaw(data);setConfig(inferConfig(data[0]).map((c,i)=>applyColumnDetection(c,data,i,1)));setStartLine(1);setRows([]);setRevision(x=>x+1);setFilename(label);setError("");setDirty(false);setPaste("");go("config");
+      const initialConfig=inferConfig(data[0]);
+      const nameCol=initialConfig.findIndex(c=>c.role==="name");
+      let first=1;
+      if(/^\d+\s+élèves?$/i.test(String(data[1]?.[nameCol]??"").trim())){first=2;while(first<data.length-1&&!String(data[first]?.[nameCol]??"").trim())first++;}
+      setRaw(data);setConfig(initialConfig.map((c,i)=>applyColumnDetection(c,data,i,first)));setStartLine(first);setRows([]);setRevision(x=>x+1);setFilename(label);setError("");setDirty(false);setPaste("");go("config");
     }catch(e){setError(e.message);}
   }
   async function handleFile(e){
