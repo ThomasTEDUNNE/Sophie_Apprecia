@@ -5,7 +5,7 @@ export const roles=[["ignore","Ignorer"],["name","Nom et prénom"],["firstname",
 export const uniqueRoles=new Set(["name","firstname","t1","t2","t3"]);
 export const numericRoles=new Set(["t1","t2","t3","eval","activity"]);
 const graded=r=>["eval","activity"].includes(r);
-export default function ColumnConfiguration({raw,config,setConfig,startLine,setStartLine,onDirty,filename}){
+export default function ColumnConfiguration({raw,config,setConfig,startLine,setStartLine,onDirty,filename,onGenerate}){
   const [active,setActive]=useState(0),[showPreview,setShowPreview]=useState(true),[hideIgnored,setHideIgnored]=useState(false);
   const headerRefs=useRef(new Map()),rowRefs=useRef(new Map()),previewRef=useRef(null);
   const title=i=>raw[0][i]||"Colonne "+(i+1);
@@ -23,7 +23,7 @@ export default function ColumnConfiguration({raw,config,setConfig,startLine,setS
   }
   let example=[];try{example=buildRows(raw,config,startLine).slice(0,3);}catch{}
   return <section className="glass-panel config-panel">
-    <div className="config-title"><div><h2>Configuration des colonnes</h2><p>{filename} · {config.length} colonnes</p></div></div>
+    <div className="config-title"><div><h2>Configuration des colonnes</h2><p>{filename} · {config.length} colonnes</p></div><div className="generate-glass"><button className="primary" onClick={onGenerate}>Générer les appréciations <span aria-hidden="true">→</span></button></div></div>
     <div className="config-start"><label>Première ligne élève <input type="number" min="1" max={raw.length-1} value={startLine} onChange={e=>setFirst(e.target.value)}/></label><button onClick={resetDetection}>Redétecter les colonnes</button><label className="hide-ignored"><input type="checkbox" checked={hideIgnored} onChange={e=>setHideIgnored(e.target.checked)}/> Masquer les ignorées</label><small>Les lignes précédentes servent à détecter les barèmes et coefficients.</small></div>
     <div className="config-split"><div className="config-left">
     <div className="section-heading config-table-heading"><strong>Colonnes à configurer</strong><small>{visible.length} / {config.length}</small></div>
