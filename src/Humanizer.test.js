@@ -84,3 +84,30 @@ test("12 profils, 3 lots personnels, progression réelle et changement de ton sa
   expect(personalBatch).toHaveBeenCalledTimes(3);
   expect(humanizeGeneratedTemplate).not.toHaveBeenCalled();
 });
+
+test("quota : relance ciblée d'un élève sans modifier les autres",async()=>{
+  const rows=Array.from({length:7},(_,i)=>({Nom:"FICTIF "+i,"Appréciation":"Résultats "+String.fromCharCode(65+i)+"."}));
+  const ai={...DEFAULT_AI,key:"fictive",model:"gemini-test-flash-lite"};
+  await act(async()=>root.render(<Humanizer key="retry" rows={rows} ai={ai}/>));
+  const result=group=>group.map(()=>({direct:"Bilan solide.",neutre:"Résultats satisfaisants.",bienveillant:"Un bilan encourageant."}));
+  personalBatch.mockReset();
+  personalBatch.mockImplementationOnce(async(config,group)=>result(group)).mockRejectedValueOnce(Error("Quota IA atteint (429)."));
+  await click([...host.querySelectorAll("button")].find(b=>b.textContent.includes("Humaniser la classe")));
+  const cards=[...host.querySelectorAll(".student-card")];
+  expect(cards[0].querySelector(".retry-ai")).toBeNull();
+  expect(cards[5].querySelector(".retry-ai")).not.toBeNull();
+  const old=cards[0].querySelector("textarea").value;
+  await click(cards[5].querySelector('[aria-label="Direct"]'));
+  expect(personalBatch).toHaveBeenCalledTimes(2);
+  personalBatch.mockRejectedValueOnce(Error("Quota IA atteint (429)."));
+  const beforeRetry=cards[5].querySelector("textarea").value;
+  await click(cards[5].querySelector(".retry-ai"));
+  expect(cards[5].querySelector("textarea").value).toBe(beforeRetry);
+  personalBatch.mockImplementationOnce(async(config,group)=>result(group));
+  await click(cards[5].querySelector(".retry-ai"));
+  expect(personalBatch.mock.calls[3][1]).toEqual(["Résultats F."]);
+  expect(cards[5].querySelector("textarea").value).toBe("Bilan solide.");
+  expect(cards[5].querySelector(".retry-ai")).toBeNull();
+  expect(cards[6].querySelector(".retry-ai")).not.toBeNull();
+  expect(cards[0].querySelector("textarea").value).toBe(old);
+});
