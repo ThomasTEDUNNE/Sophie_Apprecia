@@ -45,7 +45,7 @@ export default function App(){
       <button onClick={clear}>Effacer la session</button>
     </aside>
     <main className="sophie-main">
-      <header className="sophie-top"><div><h1>Assistant d’appréciations</h1><p>Système Optimisé Pour Harmoniser les Interactions Éducatives</p></div><span className="privacy-chip">SOPHIE 2.1 Glass</span></header>
+      <header className={"sophie-top"+(tab==="humanizer"?" workspace-header":"")}><div><h1>Assistant d’appréciations</h1><p>Système Optimisé Pour Harmoniser les Interactions Éducatives</p></div><span className="privacy-chip">SOPHIE 2.1 Glass</span></header>
       {error&&<p role="alert" className="over-limit">{error}</p>}
       {dirty&&rows.length>0&&<p role="status">La configuration a changé. Regénérez les appréciations pour appliquer les nouveaux paramètres.</p>}
       {tab==="import"&&<section className="glass-panel"><h2>Importer une classe</h2><p>Importez un fichier CSV ou collez directement les notes récupérées depuis Pronote. Le fichier est lu dans votre navigateur.</p>
