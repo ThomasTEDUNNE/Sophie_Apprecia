@@ -1,4 +1,4 @@
-import { parseDelimited, score, weightedAverage, inferConfig, buildRows, generateAppreciation } from "./engine";
+import { parseDelimited, score, weightedAverage, inferConfig, buildRows, generateAppreciation, detectColumnSettings, applyColumnDetection } from "./engine";
 import { localVariant, humanizeGeneratedTemplate, TONES } from "./humanizerService";
 
 test("CSV français, guillemets, prénom distinct, zéro et données manquantes",()=>{
@@ -42,4 +42,14 @@ test("appel externe : le corps contient seulement le texte générique",async()=
     await expect(humanizeGeneratedTemplate("Note 15")).rejects.toThrow();
     expect(global.fetch).toHaveBeenCalledTimes(1);
   } finally {global.fetch=old;}
+});
+
+test("barèmes et coefficients Pronote depuis les en-têtes seulement",()=>{
+  const raw=[["Nom","Devoir /30","Évaluation","Activité"],["22 élèves","1-/30","2 - / 10",""],["","1","2",""],["FICTIF A","24","8","12"]];
+  expect(detectColumnSettings(raw,1,3)).toMatchObject({scale:30,weight:1,detectedScale:true});
+  expect(detectColumnSettings(raw,2,3)).toMatchObject({scale:10,weight:2,detectedWeight:true});
+  expect(detectColumnSettings(raw,3,3)).toMatchObject({scale:20,weight:1,detectedScale:false});
+  expect(detectColumnSettings([["Nom","DS"],["FICTIF","8/10"]],1,1).scale).toBe(20);
+  expect(applyColumnDetection({role:"eval",scale:15,manualScale:true,weight:4,manualWeight:true},raw,1,3)).toMatchObject({scale:15,weight:4});
+  expect(buildRows(raw,[{role:"name"},{role:"eval",scale:30,weight:1},{role:"eval",scale:10,weight:2},{role:"activity",scale:20,weight:1}],3)[0]["Moy Evaluation"]).toBe("16,00");
 });
