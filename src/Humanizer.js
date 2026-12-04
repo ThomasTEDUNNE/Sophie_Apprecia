@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { LIMIT, localVariant, humanizeGeneratedTemplate } from "./humanizer";
+import { LIMIT, localVariant, humanizeGeneratedTemplate } from "./humanizerService";
 import "./glass.css";
 
 const modes = [
