@@ -4,13 +4,13 @@ import "./glass.css";
 
 const modes = [
   { key:"direct", label:"Direct", icon:"flame" },
-  { key:"neutre", label:"Neutre", icon:"scale" },
+  { key:"neutre", label:"Équilibré", icon:"scale" },
   { key:"bienveillant", label:"Bienveillant", icon:"heart" }
 ];
 const observations = [
   ["Travail sérieux", "Travail sérieux."], ["Travail irrégulier", "Le travail manque de régularité."],
   ["Participation active", "Participation active."], ["Autonomie", "Bonne autonomie."],
-  ["Concentration à renforcer", "La concentration reste à renforcer."], ["Progrès observés", "Des progrès sont constatés."]
+  ["Concentration à renforcer", "La concentration reste à renforcer."], ["Progrès observés", "Des progrès sont constatés."], ["Félicitations", "Félicitations !"]
 ];
 function Icon({name}) {
   const paths = {
@@ -26,7 +26,7 @@ function Icon({name}) {
 
 const initial = rows => rows.map((r,i)=>({
   id:i, original:r["Appréciation"], text:r["Appréciation"], tone:"neutre",
-  generated:false, copied:null, tags:[], note:"", expanded:false, source:"original", error:""
+  generated:false, copied:null, tags:[], edited:false, expanded:false, source:"original", error:""
 }));
 export default function Humanizer({rows}) {
   const [items,setItems]=useState(()=>initial(rows));
@@ -49,7 +49,14 @@ export default function Humanizer({rows}) {
   const copiedCount=items.filter(isCopied).length;
   const generatedCount=items.filter(i=>i.generated).length;
   const patch=(id,change)=>setItems(prev=>prev.map(i=>i.id===id?{...i,...change}:i));
-  const addLocal=(base,item)=>[base,...item.tags.map(t=>observations.find(o=>o[0]===t)?.[1]).filter(Boolean),item.note.trim()].filter(Boolean).join(" ");
+  const addLocal=(base,item)=>[base.trim(),...item.tags.map(t=>observations.find(o=>o[0]===t)?.[1]).filter(p=>p&&!base.includes(p))].filter(Boolean).join(" ");
+  function toggleObservation(item,label,phrase){
+    const selected=item.tags.includes(label);
+    const tags=selected?item.tags.filter(t=>t!==label):[...item.tags,label];
+    const text=selected?(item.text.endsWith(phrase)?item.text.slice(0,-phrase.length).trimEnd():item.text):item.text.includes(phrase)?item.text:[item.text.trim(),phrase].filter(Boolean).join(" ");
+    if(!selected&&text.length>LIMIT){patch(item.id,{error:"Cette précision dépasserait 300 caractères. Raccourcissez le texte avant de l’ajouter."});return;}
+    patch(item.id,{tags,text,error:""});
+  }
   async function getVariants(item,signal) {
     // Ne jamais transmettre text, note, tags, nom, moyenne ou objet ligne.
     const template=item.original;
@@ -61,6 +68,7 @@ export default function Humanizer({rows}) {
   }
   async function run(targets, useAI=mode==="ia") {
     if(pending.current||copyLock.current||diagnosing||!targets.length)return;
+    if(targets.some(i=>i.edited)&&!window.confirm("Certaines appréciations ont été modifiées manuellement. Remplacer ces textes par les nouvelles formulations ?"))return;
     if(useAI&&!external){if(!window.confirm("Autorisez-vous l’envoi des formulations génériques issues des règles à l’ancien Humaniseur (Supabase / Lovable / Gemini) ? Les noms, notes brutes et observations restent locaux. Cet usage doit être autorisé par votre établissement."))return;setExternal(true);}
     setMode(useAI?"ia":"local");
     pending.current=true;setBusy(true);setNotice("");setProgress({done:0,total:targets.length});
@@ -76,7 +84,7 @@ export default function Humanizer({rows}) {
             if(!variants[item.tone])throw new Error("Variante indisponible.");
             base=variants[item.tone];source="ia";
           } else base=localVariant(item.original,item.tone);
-          if(!abort.signal.aborted && mounted.current) patch(item.id,{text:addLocal(base,item),tone:item.tone,generated:true,source,error});
+          if(!abort.signal.aborted && mounted.current) patch(item.id,{text:addLocal(base,item),tone:item.tone,generated:true,source,error,edited:false});
         } catch(e) {
           if(!abort.signal.aborted&&mounted.current){failed++;patch(item.id,{error:(e?.message||"Échec de reformulation.")+" Le texte précédent est conservé."});}
         } finally {if(mounted.current&&!abort.signal.aborted)setProgress(p=>({...p,done:p.done+1}));}
@@ -86,9 +94,7 @@ export default function Humanizer({rows}) {
     finally {pending.current=false;if(mounted.current){setBusy(false);setNotice(abort.signal.aborted?"Traitement interrompu.":failed?failed+" appréciation(s) à réessayer.":"Reformulation terminée.");}}
   }
   function selectTone(item,tone) {
-    if(tone===item.tone)return;
-    patch(item.id,{tone});
-    if(item.generated)run([{...item,tone}],item.source==="ia");
+    run([{...item,tone}],true);
   }
   async function testConnection(){
     if(diagnosing||busy)return;
@@ -123,7 +129,7 @@ export default function Humanizer({rows}) {
     <div className="humanizer-toolbar">
       <div className="action-group">
         <button className="primary" disabled={busy||copyBusy||diagnosing||items.every(isCopied)} onClick={()=>run(items.filter(i=>!isCopied(i)),true)}><Icon name="sparkle"/> Humaniser la classe (IA)</button>
-        <button disabled={busy||copyBusy||diagnosing||items.every(isCopied)} onClick={()=>run(items.filter(i=>!isCopied(i)),false)}>Reformuler localement</button>
+        <button disabled={busy||copyBusy||diagnosing||items.every(isCopied)} onClick={()=>run(items.filter(i=>!isCopied(i)),false)}>SOPHIE (Local)</button>
         {busy&&<button onClick={()=>controller.current?.abort()}>Arrêter</button>}
       </div>
       <div className="humanizer-filters filter-group" aria-label="Filtrer les élèves">{[["all","Tous"],["todo","À copier"],["done","Copiés"]].map(([key,label])=><button key={key} aria-pressed={filter===key} className={filter===key?"selected":""} onClick={()=>setFilter(key)}>{label}</button>)}</div>
@@ -139,12 +145,12 @@ export default function Humanizer({rows}) {
       const row=rows[item.id], done=isCopied(item), status=done?"copied":item.copied!==null?"changed":item.generated?"generated":"original";
       return <article key={item.id} ref={el=>{if(el)cards.current.set(item.id,el);else cards.current.delete(item.id);}} className={"student-card "+status+(active===item.id?" next-active":"")}>
         <header className="student-header"><div className="student-name"><strong>{row.Nom}</strong>{<small>Évaluations : {row["Moy Evaluation"]??"—"} · Activités : {row["Moy Activités"]??row["Moy TP"]??"—"} · Moyenne : {row.Moyenne||"—"}{["Moy. T1","Moy. T2","Moy. T3"].filter(k=>row[k]&&row[k]!=="—").map(k=>" · "+k.replace("Moy. ","")+": "+row[k]).join("")}</small>}</div>
-          <div className="tones" aria-label="Ton rédactionnel">{modes.map(m=><button key={m.key} type="button" className={"tone "+m.key} title={m.label} aria-label={m.label} aria-pressed={item.tone===m.key} disabled={busy||copyBusy} onClick={()=>selectTone(item,m.key)}><Icon name={m.icon}/></button>)}</div>
+          <div className="tones" aria-label="Ton rédactionnel">{modes.map(m=><button key={m.key} type="button" className={"tone "+m.key} title={m.label+" — humaniser avec l’IA"} aria-label={m.label} aria-pressed={item.source!=="local"&&item.tone===m.key} disabled={busy||copyBusy||diagnosing} onClick={()=>selectTone(item,m.key)}><Icon name={m.icon}/></button>)}<button className="tone sophie-local" title="SOPHIE (Local) — reformuler sans IA" aria-label="SOPHIE Local" aria-pressed={item.source==="local"} disabled={busy||copyBusy||diagnosing} onClick={()=>run([{...item,tone:"neutre"}],false)}><img src={process.env.PUBLIC_URL+"/sophie-logo.svg"} alt=""/><span>SOPHIE</span></button></div>
         </header>
-        <div className="copy-line"><textarea aria-label={"Appréciation de "+row.Nom} rows={compact?2:3} value={item.text} disabled={busy||copyBusy} onChange={e=>patch(item.id,{text:e.target.value})}/><button type="button" className={"copy-button "+(done?"success":"")} disabled={busy||copyBusy||!item.text.trim()||item.text.length>LIMIT} onClick={()=>copy(item)}><Icon name={done?"check":"copy"}/><span>{done?"Copiée":status==="changed"?"Recopier vers Pronote":"Copier vers Pronote"}</span></button></div>
-        <footer className="student-footer"><small className={item.text.length>LIMIT?"over-limit":""}>{item.text.length}/{LIMIT} caractères · {done?"Copiée":status==="changed"?"À recopier":item.source==="ia"?"Humanisée IA":item.generated?"Reformulée localement":"Originale"}</small><div><button disabled={busy||copyBusy||diagnosing} onClick={()=>run([item])}>{mode==="ia"?"Humaniser IA":"Reformuler"}</button><button aria-expanded={item.expanded} onClick={()=>patch(item.id,{expanded:!item.expanded})}>Précisions {item.expanded?"▴":"▾"}</button></div></footer>
+        <div className="copy-line"><textarea aria-label={"Appréciation de "+row.Nom} rows={compact?2:3} value={item.text} disabled={busy||copyBusy} onChange={e=>patch(item.id,{text:e.target.value,edited:true,error:""})}/><button type="button" className={"copy-button "+(done?"success":"")} disabled={busy||copyBusy||!item.text.trim()||item.text.length>LIMIT} onClick={()=>copy(item)}><Icon name={done?"check":"copy"}/><span>{done?"Copiée":status==="changed"?"Recopier vers Pronote":"Copier vers Pronote"}</span></button></div>
+        <footer className="student-footer"><small className={item.text.length>LIMIT?"over-limit":""}>{item.text.length}/{LIMIT} caractères · {done?"Copiée":status==="changed"?"À recopier":item.source==="ia"?"Humanisée IA":item.generated?"SOPHIE Local":"Originale"}</small><div><button aria-expanded={item.expanded} onClick={()=>patch(item.id,{expanded:!item.expanded})}>Précisions {item.expanded?"▴":"▾"}</button></div></footer>
         {item.error&&<p role="alert" className="over-limit">{item.error}</p>}
-        {item.expanded&&<div className="student-details"><p><strong>Originale :</strong> {item.original}</p><div className="observation-tags">{observations.map(([label])=><button key={label} disabled={busy||copyBusy} aria-pressed={item.tags.includes(label)} onClick={()=>patch(item.id,{tags:item.tags.includes(label)?item.tags.filter(x=>x!==label):[...item.tags,label]})}>{label}</button>)}</div><label>Observation libre (locale)<textarea rows="2" value={item.note} disabled={busy||copyBusy} onChange={e=>patch(item.id,{note:e.target.value})}/></label><div className="detail-actions"><button disabled={busy||copyBusy} onClick={()=>run([item])}>Appliquer les précisions et reformuler</button><button disabled={busy||copyBusy} onClick={()=>patch(item.id,{text:item.original,generated:false,source:"original",error:""})}>Restaurer l’originale</button></div></div>}
+        {item.expanded&&<div className="student-details"><div className="observation-tags" aria-label="Précisions à ajouter à l’appréciation">{observations.map(([label,phrase])=><button key={label} disabled={busy||copyBusy} aria-pressed={item.tags.includes(label)} onClick={()=>toggleObservation(item,label,phrase)}>{item.tags.includes(label)?"✓ ":""}{label}</button>)}</div></div>}
       </article>
     })}
     {!visible.length&&<p className="empty">Aucun élève dans ce filtre.</p>}
