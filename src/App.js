@@ -4,9 +4,24 @@ import ColumnConfiguration, { numericRoles } from "./ColumnConfiguration";
 import Humanizer from "./Humanizer";
 import "./glass.css";
 
-const tabs=[["import","Importation"],["config","Configuration"],["humanizer","Appréciations"]];
+const tabs=[["import","Importation","import"],["config","Configuration","settings"],["humanizer","Appréciations","clipboard"]];
+function NavIcon({name}){
+  const paths={
+    import:<><path d="M12 16V3m-5 5 5-5 5 5"/><path d="M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></>,
+    settings:<><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></>,
+    clipboard:<><rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6m-6 4h6"/></>,
+    collapse:<><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m7-12-4 4 4 4"/></>,
+    expand:<><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m4-12 4 4-4 4"/></>,
+    shield:<><path d="m12 3 8 3v6c0 4-3 7-8 9-5-2-8-5-8-9V6l8-3Z"/><path d="m9 12 2 2 4-4"/></>,
+    trash:<><path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/></>
+  };
+  return <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
+}
+function readNavPreference(){try{return localStorage.getItem("sophie.nav.collapsed")==="1";}catch{return false;}}
 export default function App(){
   const [tab,setTab]=useState("import");
+  const [collapsed,setCollapsed]=useState(readNavPreference);
+  function toggleNav(){setCollapsed(prev=>{const next=!prev;try{localStorage.setItem("sophie.nav.collapsed",next?"1":"0");}catch{}return next;});}
   const [raw,setRaw]=useState([]),[config,setConfig]=useState([]),[startLine,setStartLine]=useState(1);
   const [paste,setPaste]=useState(""),[rows,setRows]=useState([]),[revision,setRevision]=useState(0),[error,setError]=useState("");
   const [filename,setFilename]=useState(""),[dirty,setDirty]=useState(false);
@@ -42,14 +57,16 @@ export default function App(){
     if(!window.confirm("Effacer définitivement les données de cette session ?"))return;
     setRaw([]);setConfig([]);setRows([]);setPaste("");setFilename("");setError("");setDirty(false);setRevision(x=>x+1);go("import");
   }
-  return <div className={"sophie-shell"+(tab==="config"?" config-shell":"")}>
-    <aside className="sophie-sidebar glass-panel"><div className="brand"><img className="brand-logo" src={process.env.PUBLIC_URL+"/sophie-logo.svg"} alt="SOPHIE"/></div><div className="brand-subtitle">ASSISTANT PÉDAGOGIQUE · V2.2</div>
-      {tabs.map(([key,label])=><button key={key} aria-current={tab===key?"page":undefined} disabled={(key==="config"&&!raw.length)||(key==="humanizer"&&!rows.length)} onClick={()=>go(key)}>{label}</button>)}
-      <div className="privacy-chip">Données de classe en mémoire locale</div>
-      <button onClick={clear}>Effacer la session</button>
+  return <div className={"sophie-shell"+(tab==="config"?" config-shell":"")+(collapsed?" nav-collapsed":"")}>
+    <aside className="sophie-sidebar glass-panel" aria-label="Navigation SOPHIE">
+      <div className="nav-brand"><div className="brand"><img className="brand-logo" src={process.env.PUBLIC_URL+"/sophie-logo.svg"} alt="SOPHIE"/></div><button className="nav-toggle" type="button" aria-label={collapsed?"Développer le menu":"Réduire le menu"} aria-expanded={!collapsed} title={collapsed?"Développer le menu":"Réduire le menu"} onClick={toggleNav}><NavIcon name={collapsed?"expand":"collapse"}/></button></div>
+      <div className="brand-subtitle">ASSISTANT PÉDAGOGIQUE · V2.2.1</div>
+      <nav className="nav-links">{tabs.map(([key,label,icon])=><button key={key} className="nav-item" type="button" title={label} aria-label={label} aria-current={tab===key?"page":undefined} disabled={(key==="config"&&!raw.length)||(key==="humanizer"&&!rows.length)} onClick={()=>go(key)}><NavIcon name={icon}/><span className="nav-label">{label}</span></button>)}</nav>
+      <div className="privacy-chip nav-privacy" title="Données de classe en mémoire locale" aria-label="Données de classe en mémoire locale"><NavIcon name="shield"/><span className="nav-label">Données de classe en mémoire locale</span></div>
+      <button className="nav-item nav-clear" type="button" title="Effacer la session" aria-label="Effacer la session" onClick={clear}><NavIcon name="trash"/><span className="nav-label">Effacer la session</span></button>
     </aside>
     <main className="sophie-main">
-      <header className={"sophie-top"+(tab==="humanizer"?" workspace-header":"")}><div><h1>Assistant d’appréciations</h1><p>Système Optimisé Pour Harmoniser les Interactions Éducatives</p></div><span className="privacy-chip">SOPHIE 2.2 Glass</span></header>
+      <header className={"sophie-top"+(tab==="humanizer"?" workspace-header":"")}><div><h1>Assistant d’appréciations</h1><p>Système Optimisé Pour Harmoniser les Interactions Éducatives</p></div><span className="privacy-chip">SOPHIE 2.2.1 Glass</span></header>
       {error&&<p role="alert" className="over-limit">{error}</p>}
       {dirty&&rows.length>0&&<p role="status">La configuration a changé. Regénérez les appréciations pour appliquer les nouveaux paramètres.</p>}
       {tab==="import"&&<section className="glass-panel"><h2>Importer une classe</h2><p>Importez un fichier CSV ou collez directement les notes récupérées depuis Pronote. Le fichier est lu dans votre navigateur.</p>
