@@ -5,7 +5,7 @@ export const roles=[["ignore","Ignorer"],["name","Nom et prénom"],["firstname",
 export const uniqueRoles=new Set(["name","firstname","t1","t2","t3"]);
 export const numericRoles=new Set(["t1","t2","t3","eval","activity"]);
 const graded=r=>["eval","activity"].includes(r);
-export default function ColumnConfiguration({raw,config,setConfig,startLine,setStartLine,onDirty,filename,onGenerate}){
+export default function ColumnConfiguration({raw,config,setConfig,startLine,setStartLine,onDirty,filename}){
   const [selected,setSelected]=useState([]),[batchRole,setBatchRole]=useState("activity"),[batchScale,setBatchScale]=useState(""),[batchWeight,setBatchWeight]=useState("");
   const [active,setActive]=useState(0),[showPreview,setShowPreview]=useState(true),[hideIgnored,setHideIgnored]=useState(false),[search,setSearch]=useState("");
   const headerRefs=useRef(new Map()),rowRefs=useRef(new Map()),lastSelected=useRef(null),previewRef=useRef(null);
@@ -19,7 +19,7 @@ export default function ColumnConfiguration({raw,config,setConfig,startLine,setS
     return p.role&&uniqueRoles.has(p.role)&&c.role===p.role?{...c,role:"ignore"}:c;
   }));onDirty();};
   function setFirst(value){const n=Math.max(1,Math.min(raw.length-1,Number(value)||1));setStartLine(n);setConfig(prev=>prev.map((c,i)=>applyColumnDetection(c,raw,i,n)));onDirty();}
-  function resetDetection(){setConfig(inferConfig(raw[0]).map((c,i)=>applyColumnDetection(c,raw,i,startLine)));onDirty();}
+  function resetDetection(){setConfig(inferConfig(raw[0]).map((c,i)=>applyColumnDetection(i===0?{...c,role:"name"}:c.role==="name"?{...c,role:"ignore"}:c,raw,i,startLine)));onDirty();}
   function toggle(i,shift){setSelected(prev=>{
     if(shift&&lastSelected.current!==null){const low=Math.min(i,lastSelected.current),high=Math.max(i,lastSelected.current);return [...new Set([...prev,...visible.filter(j=>j>=low&&j<=high)])];}
     return prev.includes(i)?prev.filter(j=>j!==i):[...prev,i];
@@ -62,6 +62,6 @@ export default function ColumnConfiguration({raw,config,setConfig,startLine,setS
     </div>
     </div></div>
     {example.length>0&&<details className="calculation-preview"><summary>Aperçu des moyennes calculées (3 premiers élèves)</summary><div className="table-scroll"><table><thead><tr><th>Élève</th><th>Moyenne</th><th>Évaluations</th><th>Activités</th></tr></thead><tbody>{example.map((r,i)=><tr key={i}><td>{r.Nom}</td><td>{r.Moyenne}</td><td>{r["Moy Evaluation"]}</td><td>{r["Moy Activités"]}</td></tr>)}</tbody></table></div></details>}
-    <div className="config-bottom"><small>Les cellules vides, X et N.Not ne sont pas des zéros. Les réglages détectés restent modifiables.</small></div><div className="fixed-action"><button className="primary" onClick={onGenerate}>Générer les appréciations →</button></div>
+    <div className="config-bottom"><small>Les cellules vides, X et N.Not ne sont pas des zéros. Les réglages détectés restent modifiables.</small></div>
   </section>;
 }
