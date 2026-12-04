@@ -148,3 +148,42 @@ th select{display:block;width:100%;min-width:105px;margin:5px 0!important}
 .sophie-main .sophie-top.workspace-header h1{font-size:1.35rem}
 .sophie-main .sophie-top.workspace-header p{display:none}
 @media(max-width:600px){.raw-preview{max-height:170px}.vertical-config{max-height:55vh}.config-hint{margin-left:0}.config-bottom .primary{width:100%}.humanizer .humanizer-toolbar{justify-content:flex-start}.humanizer .humanizer-header .compact-stats{gap:5px}}
+
+/* V2.2 : la configuration et le tableau importé restent en vis-à-vis. */
+.sophie-shell.config-shell{max-width:1800px;grid-template-columns:175px minmax(0,1fr)}
+.sophie-sidebar .brand{display:flex;justify-content:center;padding:4px 8px}
+.brand-logo{display:block;width:94px;height:94px;object-fit:contain;border-radius:20px;box-shadow:0 6px 16px #0e69452a}
+.sophie-sidebar .brand-subtitle{text-align:center;padding:3px 4px 13px;font-size:.66rem}
+.config-split{display:grid;grid-template-columns:minmax(430px, .95fr) minmax(0,1.05fr);gap:14px;align-items:start}
+.config-left,.config-right{min-width:0}
+.config-right{position:sticky;top:16px}
+.config-right .preview-panel{padding:10px}
+.config-right .section-heading{min-height:44px}
+.config-right .raw-preview{max-height:calc(100vh - 270px);min-height:200px}
+.config-right .raw-preview th:first-child,.config-right .raw-preview td:first-child{width:55px;min-width:55px;max-width:55px}
+.config-right .raw-preview th:nth-child(2),.config-right .raw-preview td:nth-child(2){min-width:126px;max-width:170px}
+.config-left .config-summary{padding:0 0 8px;gap:8px;font-size:.76rem}
+.config-left .config-hint{margin-left:0}
+.config-left .batch-toolbar{padding:8px;gap:7px}
+.config-left .batch-actions input{width:75px}
+.config-left .vertical-config{max-height:calc(100vh - 390px);min-height:220px}
+.config-left .vertical-config table{min-width:410px;font-size:.79rem}
+.config-left .vertical-config th,.config-left .vertical-config td{padding:7px 5px!important}
+.config-left .vertical-config th:first-child{width:42px}
+.config-left .vertical-config th:nth-child(3){width:34%}
+.config-left .vertical-config th:nth-child(4),.config-left .vertical-config th:nth-child(5){width:65px}
+.config-left .vertical-config select,.config-left .vertical-config input[type=number]{font-size:.77rem;padding:5px 3px}
+.config-left .vertical-config td small{font-size:.68rem}
+.config-left .config-column-name{font-size:.8rem}
+.config-panel{padding-bottom:85px}
+.fixed-action{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));z-index:200;background:#fffffff0;border:1px solid #d6e5df;padding:8px;border-radius:13px;box-shadow:0 8px 32px #184c4033}
+.fixed-action .primary{padding:12px 19px;font-weight:650;box-shadow:0 3px 12px #156b3e20}
+.tone.sophie-local{display:flex;align-items:center;justify-content:center;gap:4px;color:#246e5a;font-size:.66rem;font-weight:700;border-color:#dbe8df;padding:5px 7px}
+.tone.sophie-local img{width:26px;height:26px;border-radius:6px;object-fit:contain}
+.tone.sophie-local[aria-pressed=true]{border-color:#249362;background:#e6f4eb}
+.humanizer .student-details{padding-top:7px;margin-top:8px}
+.humanizer .observation-tags{margin-bottom:0;gap:6px}
+.humanizer .observation-tags button{border-radius:999px;padding:5px 11px;font-size:.77rem}
+@media(max-width:1120px){.sophie-shell.config-shell{grid-template-columns:145px minmax(0,1fr)}.config-split{grid-template-columns:minmax(375px,1fr) minmax(0,1fr);gap:9px}.config-left .vertical-config table{min-width:375px}.config-left .vertical-config th:nth-child(4),.config-left .vertical-config th:nth-child(5){width:55px}}
+@media(max-width:900px){.sophie-shell.config-shell{display:block}.config-split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.config-left .vertical-config table{min-width:365px}.config-right .raw-preview{max-height:55vh}}
+@media(max-width:700px){.config-split{display:flex;flex-direction:column-reverse}.config-left,.config-right{width:100%}.config-right{position:static}.config-right .raw-preview{max-height:190px;min-height:100px}.config-left .vertical-config{max-height:55vh}.fixed-action{right:10px;bottom:10px}.fixed-action .primary{padding:10px 12px}.tone.sophie-local span{display:none}.sophie-sidebar .brand{display:none}}
