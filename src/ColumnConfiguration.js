@@ -38,7 +38,7 @@ export default function ColumnConfiguration({raw,config,setConfig,startLine,setS
   function focusColumn(i,fromPreview){
     setActive(i);
     if(fromPreview){setHideIgnored(false);setSearch("");requestAnimationFrame(()=>rowRefs.current.get(i)?.scrollIntoView({block:"nearest",behavior:"smooth"}));}
-    else if(showPreview){const el=headerRefs.current.get(i),area=previewRef.current;if(el&&area){const dx=el.getBoundingClientRect().left-area.getBoundingClientRect().left-area.clientWidth/3;area.scrollTo({left:i===0?0:Math.max(0,area.scrollLeft+dx),behavior:"smooth"});}}
+    else if(showPreview){const el=headerRefs.current.get(i),area=previewRef.current;if(el&&area){const nameWidth=headerRefs.current.get(0)?.getBoundingClientRect().width||126;const pinnedWidth=55+nameWidth;const dx=el.getBoundingClientRect().left-area.getBoundingClientRect().left-pinnedWidth-8;area.scrollTo({left:i===0?0:Math.max(0,area.scrollLeft+dx),behavior:"smooth"});}}
   }
   let example=[];try{example=buildRows(raw,config,startLine).slice(0,3);}catch{}
   return <section className="glass-panel config-panel">
