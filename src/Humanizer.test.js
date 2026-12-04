@@ -24,6 +24,8 @@ afterEach(async()=>{
 async function click(el){await act(async()=>{el.click();});}
 const value=()=>host.querySelector("textarea").value;
 test("un clic sur le ton équilibré déjà sélectionné déclenche l’IA ; le mode local ne l'appelle pas",async()=>{
+  expect(host.querySelector('[aria-label="SOPHIE Local"]').getAttribute("aria-pressed")).toBe("true");
+  expect(host.querySelector('[aria-label="Équilibré"]').getAttribute("aria-pressed")).toBe("false");
   await click(host.querySelector('[aria-label="Équilibré"]'));
   expect(humanizeGeneratedTemplate).toHaveBeenCalledTimes(1);
   expect(humanizeGeneratedTemplate.mock.calls[0][0]).toBe("Résultats satisfaisants.");
@@ -33,7 +35,6 @@ test("un clic sur le ton équilibré déjà sélectionné déclenche l’IA ; le
   expect(value()).toBe("Résultats satisfaisants en local.");
 });
 test("les précisions s’ajoutent et se retirent immédiatement, même hors ordre",async()=>{
-  await click([...host.querySelectorAll("button")].find(b=>b.textContent.includes("Précisions")));
   const chip=label=>[...host.querySelectorAll(".observation-tags button")].find(b=>b.textContent.includes(label));
   await click(chip("Autonomie"));
   await click(chip("Félicitations"));
