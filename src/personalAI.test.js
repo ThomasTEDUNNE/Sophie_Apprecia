@@ -16,6 +16,13 @@ test("la découverte et le test choisissent le modèle sans transmettre de donn�
     expect(global.fetch).toHaveBeenCalledTimes(2);
     const [url,opts]=global.fetch.mock.calls[1];expect(url).toContain(":generateContent");expect(url).not.toContain("fictive");expect(opts.headers["x-goog-api-key"]).toBe("fictive");
     expect(opts.body).toContain("Des résultats satisfaisants.");
+    const prompt=JSON.parse(opts.body).contents[0].parts[0].text;
+    expect(prompt).toContain("un conseil concret adapté aux résultats");
+    expect(prompt).toContain("refaire les exercices corrigés");
+    expect(prompt).toContain("N’invente".replace("’","'")+" aucun comportement");
+    expect(prompt).toContain("100 à 220 caractères");
+    expect(prompt).toContain("maximum absolu 300 caractères");
+    expect(prompt).toContain("bienveillant");
     await expect(personalBatch({...DEFAULT_AI,key:"fictive",model:"gemini-3.6-flash-lite"},["Moyenne 15"])).rejects.toThrow();
     expect(global.fetch).toHaveBeenCalledTimes(2);
   }finally{global.fetch=old;}
