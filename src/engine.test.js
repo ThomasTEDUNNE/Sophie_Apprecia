@@ -1,5 +1,5 @@
 import { parseDelimited, score, weightedAverage, inferConfig, buildRows, generateAppreciation } from "./engine";
-import { localVariant, humanizeGeneratedTemplate, TONES } from "./humanizer";
+import { localVariant, humanizeGeneratedTemplate, TONES } from "./humanizerService";
 
 test("CSV français, guillemets, prénom distinct, zéro et données manquantes",()=>{
   const data=parseDelimited('Nom;Prénom;T1;DS 1;Activité 1\r\n"TEST; A";Camille;14,5;8/10;Abs\r\nTEST B;Lou;12,0;N.Not;0\r\nTEST C;Alex;;;X\r\n');
