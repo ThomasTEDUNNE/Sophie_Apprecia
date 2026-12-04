@@ -217,6 +217,7 @@ export function detectColumnSettings(raw,index,firstDataIndex=1) {
       if(scale===null&&n!==null&&n>0)scale=n;
       continue;
     }
+    if(/\d\s*\/\s*\d/.test(cell))continue;
     const slash=cell.match(/(?:^|\s)\/\s*(\d+(?:[.,]\d+)?)\s*(?:pts?\.?|points?)?\s*$/i);
     if(slash){const n=normalizeNumber(slash[1]);if(scale===null&&n!==null&&n>0)scale=n;}
   }
