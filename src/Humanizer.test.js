@@ -2,6 +2,8 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import Humanizer from "./Humanizer";
 import { humanizeGeneratedTemplate } from "./humanizerService";
+import {personalBatch,DEFAULT_AI} from "./personalAI";
+jest.mock("./personalAI",()=>({...jest.requireActual("./personalAI"),personalBatch:jest.fn()}));
 
 jest.mock("./humanizerService",()=>({
   LIMIT:300,
@@ -43,4 +45,42 @@ test("les précisions s’ajoutent et se retirent immédiatement, même hors ord
   expect(value()).toBe("Résultats satisfaisants. Félicitations !");
   expect(humanizeGeneratedTemplate).not.toHaveBeenCalled();
   expect(host.querySelectorAll("textarea")).toHaveLength(1);
+});
+
+test("le service historique ne reçoit aucun nouvel appel en changeant les trois tons ou après retour local",async()=>{
+  await click(host.querySelector('[aria-label="Équilibré"]'));
+  await click(host.querySelector('[aria-label="Direct"]'));
+  expect(value()).toBe("Les acquis doivent être renforcés.");
+  await click(host.querySelector('[aria-label="Bienveillant"]'));
+  expect(value()).toBe("Un bilan encourageant.");
+  await click(host.querySelector('[aria-label="SOPHIE Local"]'));
+  await click(host.querySelector('[aria-label="Équilibré"]'));
+  expect(value()).toBe("Un trimestre satisfaisant.");
+  expect(humanizeGeneratedTemplate).toHaveBeenCalledTimes(1);
+});
+test("12 profils, 3 lots personnels, progression réelle et changement de ton sans réseau",async()=>{
+  const rows=Array.from({length:12},(_,i)=>({Nom:"FICTIF "+i,"Appréciation":"Résultats satisfaisants "+String.fromCharCode(65+i)+"."}));
+  const ai={...DEFAULT_AI,key:"fictive",model:"gemini-test-flash-lite"};
+  await act(async()=>root.render(<Humanizer key="batch" rows={rows} ai={ai}/>));
+  const result=group=>group.map(()=>({direct:"Bilan solide.",neutre:"Résultats satisfaisants.",bienveillant:"Un bilan encourageant."}));
+  let resolveFirst;
+  personalBatch.mockReset();
+  personalBatch.mockImplementationOnce((config,group)=>new Promise(resolve=>{resolveFirst=()=>resolve(result(group));}));
+  personalBatch.mockImplementation(async(config,group)=>result(group));
+  const launch=[...host.querySelectorAll("button")].find(b=>b.textContent.includes("Humaniser la classe"));
+  await click(launch);
+  expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+  expect(personalBatch).toHaveBeenCalledTimes(1);
+  expect(document.querySelector('[aria-label="Traitement de la classe"]').getAttribute("aria-valuenow")).toBe("0");
+  await act(async()=>resolveFirst());
+  expect(personalBatch.mock.calls.map(c=>c[1].length)).toEqual([5,5,2]);
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  expect(host.querySelectorAll("textarea")).toHaveLength(12);
+  await click(host.querySelector('[aria-label="Direct"]'));
+  expect(value()).toBe("Bilan solide.");
+  await click(host.querySelector('[aria-label="Bienveillant"]'));
+  expect(value()).toBe("Un bilan encourageant.");
+  await click(launch);
+  expect(personalBatch).toHaveBeenCalledTimes(3);
+  expect(humanizeGeneratedTemplate).not.toHaveBeenCalled();
 });
