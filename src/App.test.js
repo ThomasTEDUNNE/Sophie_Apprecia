@@ -20,3 +20,20 @@ test("la navigation se réduit sans supprimer les actions et mémorise uniquemen
     expect(host.querySelector(".sophie-shell").classList.contains("nav-collapsed")).toBe(false);
   }finally{await act(async()=>root.unmount());host.remove();localStorage.removeItem("sophie.nav.collapsed");delete global.IS_REACT_ACT_ENVIRONMENT;}
 });
+
+test("le bouton de repli reste à côté du rail quel que soit l'onglet",async()=>{
+  global.IS_REACT_ACT_ENVIRONMENT=true;
+  const host=document.createElement("div");document.body.appendChild(host);const root=createRoot(host);
+  localStorage.removeItem("sophie.nav.collapsed");
+  try{
+    await act(async()=>root.render(<App/>));
+    const query=label=>host.querySelector('[aria-label="'+label+'"]');
+    expect(query("Réduire le menu").classList.contains("nav-edge-toggle")).toBe(true);
+    await act(async()=>query("Réduire le menu").click());
+    await act(async()=>query("Configuration IA").click());
+    expect(host.querySelector(".sophie-shell").classList.contains("nav-collapsed")).toBe(true);
+    expect(query("Développer le menu").classList.contains("nav-edge-toggle")).toBe(true);
+    await act(async()=>query("Importation").click());
+    expect(host.querySelector(".sophie-shell").classList.contains("nav-collapsed")).toBe(true);
+  }finally{await act(async()=>root.unmount());host.remove();localStorage.removeItem("sophie.nav.collapsed");delete global.IS_REACT_ACT_ENVIRONMENT;}
+});
