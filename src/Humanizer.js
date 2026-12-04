@@ -61,9 +61,10 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel}) {
     if(!selected&&text.length>LIMIT){patch(item.id,{error:"Cette précision dépasserait 300 caractères. Raccourcissez le texte avant de l’ajouter."});return;}
     patch(item.id,{tags,text,error:""});
   }
-  async function getVariants(item,signal) {
+  async function getVariants(item,signal,force=false) {
     // Ne jamais transmettre text, note, tags, nom, moyenne ou objet ligne.
     const template=item.original;
+    if(force)cache.current.delete(template);
     if(!cache.current.has(template)) {
       const promise=humanizeGeneratedTemplate(template,signal).catch(err=>{cache.current.delete(template);throw err;});
       cache.current.set(template,promise);
@@ -87,10 +88,10 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel}) {
     patch(item.id,{...extra,text,tone,generated:true,source:variant.source,edited:false});
     return true;
   }
-  async function run(targets,useAI=true,collective=false) {
+  async function run(targets,useAI=true,collective=false,force=false) {
     if(pending.current||copyLock.current||!targets.length)return;
     const route=useAI?chooseRoute(ai):"local";
-    const work=route==="local"?targets:targets.filter(item=>!allTonesReady(item));
+    const work=route==="local"||force?targets:targets.filter(item=>!allTonesReady(item));
     if(!work.length){setNotice("Les trois tonalités sont déjà disponibles pour cette sélection.");return;}
     if(work.some(i=>i.edited)&&!window.confirm("Certaines appréciations ont été modifiées manuellement. Remplacer ces textes par les nouvelles formulations ?"))return;
     const destination=route==="personal"?ai.provider:route;
@@ -112,9 +113,11 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel}) {
       }
       const full=modes.every(m=>variants[m.key].source==="ia");
       if(!full&&!explicitLocal)fallback++;
-      const extra={error:!full&&!explicitLocal?"Variantes IA incomplètes ou indisponibles — SOPHIE Local complète les propositions."+(reason?" "+reason:""):""};
+      const extra={retryReason:!full&&!explicitLocal?(reason||"Réponse IA incomplète."):"",error:!full&&!explicitLocal?"Variantes IA incomplètes ou indisponibles — SOPHIE Local complète les propositions."+(reason?" "+reason:""):""};
       if(!explicitLocal)extra.variants=variants;
-      if(!applyVariant(item,item.tone,variants[item.tone],extra))failed++;
+      if(force&&useAI&&variants[item.tone].source!=="ia"){
+        failed++;patch(item.id,{...extra,error:"Nouvelle tentative IA infructueuse. Texte précédent conservé."+(reason?" "+reason:"")});
+      }else if(!applyVariant(item,item.tone,variants[item.tone],extra))failed++;
       setProgress(p=>({...p,done:p.done+1,ready:p.ready+(full?1:0)}));
     }
     try{
@@ -133,14 +136,14 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel}) {
         for(let offset=0;offset<unique.length&&valid();offset+=5){
           const group=unique.slice(offset,offset+5);
           setProgress(p=>({...p,stage:unavailable?"Finalisation locale":"Lot "+(Math.floor(offset/5)+1)+" / "+totalLots+" · trois tonalités par profil"}));
-          let response=[];
+          let response=[],lotError=unavailable;
           if(!unavailable){
             try{response=await personalBatch(conf,group,abort.signal);}
-            catch(e){unavailable=e?.message||"Service indisponible.";}
+            catch(e){lotError=e?.message||"Service indisponible.";if(/quota|crédit|429|402|refusé|connexion|401|403/i.test(lotError))unavailable=lotError;}
           }
           if(!valid())break;
           const byText=new Map(group.map((text,i)=>[text,response[i]]));
-          work.filter(item=>byText.has(item.original)).forEach(item=>finish(item,byText.get(item.original),unavailable));
+          work.filter(item=>byText.has(item.original)).forEach(item=>finish(item,byText.get(item.original),lotError));
         }
       }else{
         let unavailable="";
@@ -148,7 +151,7 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel}) {
           if(!valid())break;
           if(unavailable){finish(item,null,unavailable);continue;}
           setProgress(p=>({...p,stage:"Humaniseur historique · profil suivant"}));
-          try{const variants=await getVariants(item,abort.signal);finish(item,variants);}
+          try{const variants=await getVariants(item,abort.signal,force||!!item.variants);finish(item,variants);}
           catch(e){
             if(!valid())break;
             const reason=e?.message||"Service indisponible.";
@@ -170,7 +173,7 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel}) {
     const saved=item.variants?.[tone];
     if(saved){
       if(item.edited&&!window.confirm("Remplacer le texte modifié par cette variante déjà disponible ?"))return;
-      applyVariant(item,tone,saved,{error:saved.source==="local"?"Variante SOPHIE Local — aucun nouvel appel IA.":""});
+      applyVariant(item,tone,saved,{error:saved.source==="local"?(item.retryReason||"Variante locale de secours.")+" · Réessayer l’IA pour obtenir les propositions externes.":""});
       return;
     }
     run([{...item,tone}],true);
@@ -219,7 +222,7 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel}) {
           <div className="tones" aria-label="Ton rédactionnel">{modes.map(m=><button key={m.key} type="button" className={"tone "+m.key+(item.variants?.[m.key]?.source==="ia"?" tone-ready":"")} title={m.label+(item.variants?.[m.key]?" — variante disponible immédiatement":" — humaniser avec l’IA")} aria-label={m.label} aria-pressed={item.source==="ia"&&item.tone===m.key} disabled={busy||copyBusy} onClick={()=>selectTone(item,m.key)}><Icon name={m.icon}/></button>)}<button className="tone sophie-local" title="SOPHIE (Local) — reformuler sans IA" aria-label="SOPHIE Local" aria-pressed={item.source!=="ia"} disabled={busy||copyBusy} onClick={()=>run([{...item,tone:"neutre"}],false)}><img src={process.env.PUBLIC_URL+"/sophie-logo.svg"} alt=""/><span>SOPHIE</span></button></div>
         </header>
         <div className="copy-line"><textarea aria-label={"Appréciation de "+row.Nom} rows={compact?2:3} value={item.text} disabled={busy||copyBusy} onChange={e=>patch(item.id,{text:e.target.value,edited:true,error:""})}/><button type="button" className={"copy-button "+(done?"success":"")} disabled={busy||copyBusy||!item.text.trim()||item.text.length>LIMIT} onClick={()=>copy(item)}><Icon name={done?"check":"copy"}/><span>{done?"Copiée":status==="changed"?"Recopier vers Pronote":"Copier vers Pronote"}</span></button></div>
-        <footer className="student-footer"><small className={item.text.length>LIMIT?"over-limit":""}>{item.text.length}/{LIMIT} caractères · {done?"Copiée":status==="changed"?"À recopier":item.source==="ia"?"Humanisée IA":"SOPHIE Local"}</small></footer>
+        <footer className="student-footer"><small className={item.text.length>LIMIT?"over-limit":""}>{item.text.length}/{LIMIT} caractères · {done?"Copiée":status==="changed"?"À recopier":item.source==="ia"?"Humanisée IA":"SOPHIE Local"}</small>{item.variants&&!allTonesReady(item)&&chooseRoute(ai)!=="local"&&<button type="button" className="retry-ai" disabled={busy||copyBusy} title="Relancer les trois variantes uniquement pour cet élève" aria-label={"Réessayer l’IA pour "+row.Nom} onClick={()=>run([item],true,false,true)}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6m2-12v6h-6"/></svg> Réessayer IA</button>}</footer>
         {item.error&&<p role="status" className="student-notice">{item.error}</p>}
         <div className="student-details always-visible"><div className="observation-tags" aria-label="Précisions à ajouter à l’appréciation">{observations.map(([label,phrase])=><button key={label} disabled={busy||copyBusy} aria-pressed={item.tags.includes(label)} onClick={()=>toggleObservation(item,label,phrase)}>{item.tags.includes(label)?"✓ ":""}{label}</button>)}</div></div>
       </article>
