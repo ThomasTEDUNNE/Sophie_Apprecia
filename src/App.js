@@ -82,7 +82,7 @@ export default function App(){
       {tab==="config"&&raw.length>0&&<ColumnConfiguration key={filename+revision} raw={raw} config={config} setConfig={setConfig} startLine={startLine} setStartLine={setStartLine} onDirty={()=>setDirty(true)} filename={filename}/>}
       {tab==="config"&&raw.length>0&&<div className="fixed-action"><button className="primary" onClick={generate}>Générer les appréciations →</button></div>}
       {tab==="ai"&&<AISettings config={ai} setConfig={setAI}/>}
-      {rows.length>0&&<div hidden={tab!=="humanizer"}><Humanizer key={revision} rows={rows} ai={ai}/></div>}
+      {rows.length>0&&<div hidden={tab!=="humanizer"}><Humanizer key={revision} rows={rows} ai={ai} onModel={(model,used)=>setAI(old=>old.provider===used.provider&&old.key===used.key?{...old,model}:old)}/></div>}
     </main>
   </div>;
 }
