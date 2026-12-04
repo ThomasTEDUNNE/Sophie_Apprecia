@@ -20,3 +20,15 @@ test("la découverte et le test choisissent le modèle sans transmettre de donn�
     expect(global.fetch).toHaveBeenCalledTimes(2);
   }finally{global.fetch=old;}
 });
+
+test("une réponse incomplète ne détruit pas les autres profils valides",async()=>{
+  const old=global.fetch;
+  global.fetch=jest.fn().mockResolvedValue({ok:true,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({items:[{id:0,direct:"Bilan solide.",neutre:"Résultats satisfaisants.",bienveillant:"Un bilan encourageant."},{id:2,neutre:"Acquis à consolider."}]})}]}}]})});
+  try{
+    const out=await personalBatch({...DEFAULT_AI,key:"fictive",model:"gemini-test-flash-lite"},["Bilan A.","Bilan B.","Bilan C."]);
+    expect(Object.keys(out[0])).toHaveLength(3);
+    expect(out[1]).toEqual({});
+    expect(out[2]).toEqual({neutre:"Acquis à consolider."});
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  }finally{global.fetch=old;}
+});
