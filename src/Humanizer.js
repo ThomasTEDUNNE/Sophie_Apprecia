@@ -51,6 +51,9 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel}) {
   const generatedCount=items.filter(i=>i.generated).length;
   const allTonesReady=item=>modes.every(m=>item.variants?.[m.key]?.source==="ia");
   const readyCount=items.filter(allTonesReady).length;
+  const incomplete=items.filter(item=>!isCopied(item)&&!allTonesReady(item));
+  const retryCount=incomplete.filter(item=>item.variants!==null).length;
+  const hasAttempted=items.some(item=>item.variants!==null);
   const patch=(id,change)=>setItems(prev=>prev.map(i=>i.id===id?{...i,...change}:i));
   const addLocal=(base,item)=>[base.trim(),...item.tags.map(t=>observations.find(o=>o[0]===t)?.[1]).filter(p=>p&&!base.includes(p))].filter(Boolean).join(" ");
   function toggleObservation(item,label,phrase){
@@ -115,7 +118,7 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel}) {
       if(!full&&!explicitLocal)fallback++;
       const extra={retryReason:!full&&!explicitLocal?(reason||"Réponse IA incomplète."):"",error:!full&&!explicitLocal?"Variantes IA incomplètes ou indisponibles — SOPHIE Local complète les propositions."+(reason?" "+reason:""):""};
       if(!explicitLocal)extra.variants=variants;
-      if(force&&useAI&&variants[item.tone].source!=="ia"){
+      if((force||item.variants!==null)&&useAI&&variants[item.tone].source!=="ia"){
         failed++;patch(item.id,{...extra,error:"Nouvelle tentative IA infructueuse. Texte précédent conservé."+(reason?" "+reason:"")});
       }else if(!applyVariant(item,item.tone,variants[item.tone],extra))failed++;
       setProgress(p=>({...p,done:p.done+1,ready:p.ready+(full?1:0)}));
@@ -197,17 +200,17 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel}) {
     } catch {if(mounted.current)setNotice("Copie impossible. Sélectionnez le texte et utilisez Ctrl+C.");}
     finally {copyLock.current=false;if(mounted.current)setCopyBusy(false);}
   }
-  const visible=items.filter(i=>filter==="all"||(filter==="todo"&&!isCopied(i))||(filter==="done"&&isCopied(i)));
+  const visible=items.filter(i=>filter==="all"||(filter==="todo"&&!isCopied(i))||(filter==="done"&&isCopied(i))||(filter==="retry"&&!isCopied(i)&&!allTonesReady(i)));
   return <section className="humanizer glass-panel" aria-label="Appréciations">
-    <header className="humanizer-header"><h2>Appréciations</h2><div className="compact-stats"><span>{items.length} élèves</span><span>·</span><span>{generatedCount} reformulées</span><span>·</span><span>{readyCount} avec 3 tons IA</span><span>·</span><strong>{copiedCount}/{items.length} copiées</strong></div></header>
+    <header className="humanizer-header"><h2>Appréciations</h2><div className="compact-stats"><span>{items.length} élèves</span><span>·</span><span>{generatedCount} reformulées</span><span>·</span><span>{readyCount} avec 3 tons IA</span>{retryCount>0&&<span className="incomplete-count"> · {retryCount} à relancer</span>}<span>·</span><strong>{copiedCount}/{items.length} copiées</strong></div></header>
     <div className="progress-track" role="progressbar" aria-label="Appréciations copiées" aria-valuenow={copiedCount} aria-valuemax={items.length}><span style={{width:100*copiedCount/Math.max(1,items.length)+"%"}}/></div>
     <div className="humanizer-toolbar">
       <div className="action-group">
-        <button className="primary" disabled={busy||copyBusy||items.every(isCopied)} onClick={()=>run(items.filter(i=>!isCopied(i)),true,true)}><Icon name="sparkle"/> Humaniser la classe (IA)</button>
+        <button className="primary" disabled={busy||copyBusy||!incomplete.length} onClick={()=>run(incomplete,true,true)}><Icon name="sparkle"/> {hasAttempted?"Relancer les élèves incomplets ("+incomplete.length+")":"Humaniser la classe (IA)"}</button>
         <button disabled={busy||copyBusy||items.every(isCopied)} onClick={()=>run(items.filter(i=>!isCopied(i)),false)}>SOPHIE (Local)</button>
         {busy&&<button onClick={()=>controller.current?.abort()}>Arrêter</button>}
       </div>
-      <div className="humanizer-filters filter-group" aria-label="Filtrer les élèves">{[["all","Tous"],["todo","À copier"],["done","Copiés"]].map(([key,label])=><button key={key} aria-pressed={filter===key} className={filter===key?"selected":""} onClick={()=>setFilter(key)}>{label}</button>)}</div>
+      <div className="humanizer-filters filter-group" aria-label="Filtrer les élèves">{[["all","Tous"],["todo","À copier"],["done","Copiés"],["retry","IA incomplète"]].map(([key,label])=><button key={key} aria-pressed={filter===key} className={filter===key?"selected":""} onClick={()=>setFilter(key)}>{label}</button>)}</div>
     </div>
     <details className="privacy-details"><summary>Options · {mode==="ia"?"IA externe (sur autorisation)":"Local sans IA"} · Confidentialité</summary>
       <div className="compact-settings"><label><input type="checkbox" checked={autoScroll} onChange={e=>setAutoScroll(e.target.checked)}/> Défilement automatique</label><label><input type="checkbox" checked={compact} onChange={e=>setCompact(e.target.checked)}/> Mode compact</label></div>
