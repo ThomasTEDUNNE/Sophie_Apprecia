@@ -111,3 +111,26 @@ test("quota : relance ciblée d'un élève sans modifier les autres",async()=>{
   expect(cards[6].querySelector(".retry-ai")).not.toBeNull();
   expect(cards[0].querySelector("textarea").value).toBe(old);
 });
+
+test("relance collective : seuls les profils incomplets sont envoyés, en lots",async()=>{
+  const rows=Array.from({length:12},(_,i)=>({Nom:"FICTIF "+i,"Appréciation":"Résultats "+String.fromCharCode(65+i)+"."}));
+  const ai={...DEFAULT_AI,key:"fictive",model:"gemini-test-flash-lite"};
+  await act(async()=>root.render(<Humanizer key="bulk-retry" rows={rows} ai={ai}/>));
+  const result=group=>group.map(()=>({direct:"Bilan solide.",neutre:"Résultats satisfaisants.",bienveillant:"Un bilan encourageant."}));
+  personalBatch.mockReset();
+  personalBatch.mockImplementationOnce(async(config,group)=>result(group)).mockRejectedValueOnce(Error("Quota IA atteint (429)."));
+  await click([...host.querySelectorAll("button")].find(b=>b.textContent.includes("Humaniser la classe")));
+  expect(personalBatch).toHaveBeenCalledTimes(2);
+  const retry=[...host.querySelectorAll("button")].find(b=>b.textContent.includes("Relancer les élèves incomplets"));
+  expect(retry.textContent).toContain("(7)");
+  await click([...host.querySelectorAll("button")].find(b=>b.textContent==="IA incomplète"));
+  expect(host.querySelectorAll(".student-card")).toHaveLength(7);
+  personalBatch.mockImplementation(async(config,group)=>result(group));
+  await click(retry);
+  expect(personalBatch.mock.calls.slice(2).map(c=>c[1])).toEqual([["Résultats F.","Résultats G.","Résultats H.","Résultats I.","Résultats J."],["Résultats K.","Résultats L."]]);
+  expect(host.querySelectorAll(".student-card")).toHaveLength(0);
+  expect(retry.disabled).toBe(true);
+  await click([...host.querySelectorAll("button")].find(b=>b.textContent==="Tous"));
+  expect(host.querySelectorAll(".student-card")).toHaveLength(12);
+  expect(host.querySelectorAll(".retry-ai")).toHaveLength(0);
+});
