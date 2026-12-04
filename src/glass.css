@@ -273,3 +273,87 @@ th select{display:block;width:100%;min-width:105px;margin:5px 0!important}
 /* V2.4.1 : relance ciblée des seules variantes manquantes. */
 .humanizer .student-footer .retry-ai{display:inline-flex;align-items:center;gap:5px;border:1px solid #d5c28a;background:#fff9e9;color:#755613;border-radius:7px;padding:4px 8px;font-size:.73rem;font-weight:600;white-space:nowrap}
 .humanizer .student-footer .retry-ai:hover{background:#ffefc5}
+
+/* V2.4.2 — grille unique, rail latéral permanent et panneaux en vis-à-vis. */
+html{scrollbar-gutter:stable}
+.sophie-shell,.sophie-shell.config-shell{
+  --rail-width:196px;--rail-gap:24px;
+  width:100%;max-width:none;margin:0;padding:16px;
+  display:grid;grid-template-columns:var(--rail-width) minmax(0,1fr);
+  gap:var(--rail-gap);align-items:start;transition:grid-template-columns .22s ease;
+}
+.sophie-shell.nav-collapsed,.sophie-shell.config-shell.nav-collapsed{--rail-width:66px;display:grid;grid-template-columns:var(--rail-width) minmax(0,1fr);gap:var(--rail-gap)}
+.sophie-main,.sophie-main>.glass-panel,.sophie-main>div:not(.fixed-action){min-width:0;width:100%;max-width:none}
+.sophie-main>.ai-settings{max-width:none}
+.sophie-shell .sophie-sidebar,.sophie-shell.nav-collapsed .sophie-sidebar{
+  position:sticky;top:16px;align-self:start;display:flex;flex-direction:column;align-items:stretch;
+  width:100%;min-width:0;margin:0;gap:8px;padding:12px 10px;
+  background:linear-gradient(145deg,#ffffffb8,#e3f0e78c);border:1px solid #ffffffd9;
+  box-shadow:0 12px 32px #244c4019,inset 0 1px 0 #ffffffc9;
+  backdrop-filter:blur(20px) saturate(135%);-webkit-backdrop-filter:blur(20px) saturate(135%);
+  overflow:visible;z-index:20;
+}
+.sophie-shell .sophie-sidebar .nav-brand,.sophie-shell.nav-collapsed .sophie-sidebar .nav-brand{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;
+  padding:13px 6px 9px;border-radius:15px;
+  background:linear-gradient(145deg,#ffffffa6,#ffffff35);
+  border:1px solid #ffffffd9;box-shadow:0 4px 14px #2353420d,inset 0 1px 0 #ffffffa6;
+}
+.sophie-shell .sophie-sidebar .brand{display:flex;padding:0;justify-content:center}
+.sophie-shell .sophie-sidebar .brand-logo{width:84px;height:84px;border-radius:19px}
+.sophie-shell .sophie-sidebar .brand-subtitle{display:block;text-align:center;padding:0;font-size:.66rem;line-height:1.4}
+.sophie-shell.nav-collapsed .sophie-sidebar{padding:10px 6px}
+.sophie-shell.nav-collapsed .sophie-sidebar .nav-brand{padding:5px 0}
+.sophie-shell.nav-collapsed .sophie-sidebar .brand-logo{width:40px;height:40px;border-radius:10px}
+.sophie-shell.nav-collapsed .sophie-sidebar .brand-subtitle,.sophie-shell.nav-collapsed .sophie-sidebar .nav-label{display:none}
+.sophie-shell .sophie-sidebar .nav-edge-toggle{
+  position:absolute;right:-14px;top:55px;z-index:22;display:grid;place-items:center;
+  width:28px;height:34px;padding:3px;border-radius:10px;
+  background:#f6fcf8df;border:1px solid #bed8cc;box-shadow:0 3px 12px #194e3926;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--accent);
+}
+.sophie-shell .sophie-sidebar .nav-links{width:100%;flex-direction:column;flex:none;gap:5px;flex-wrap:nowrap}
+.sophie-shell .sophie-sidebar .nav-item{width:100%;min-height:44px;white-space:nowrap;padding:9px 10px}
+.sophie-shell.nav-collapsed .sophie-sidebar .nav-item{width:100%;justify-content:center;padding:8px 0}
+.sophie-shell .sophie-sidebar .nav-privacy{display:flex;margin:12px 0 0;padding:8px;white-space:normal}
+.sophie-shell.nav-collapsed .sophie-sidebar .nav-privacy{justify-content:center}
+.sophie-shell .sophie-sidebar .nav-clear{margin:4px 0 0}
+.config-start .hide-ignored{display:inline-flex;align-items:center;white-space:nowrap;font-size:.83rem;padding:8px 10px;background:#ffffffa8;border:1px solid var(--line);border-radius:8px}
+.config-split{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:24px;align-items:stretch}
+.config-left,.config-right{min-width:0;position:static;display:flex;flex-direction:column;gap:0}
+.config-left,.config-right .preview-panel{padding:11px;border:1px solid var(--line);border-radius:13px;background:#ffffff75}
+.config-right .preview-panel{display:flex;flex-direction:column;flex:1;min-width:0}
+.config-left .config-table-heading,.config-right .section-heading{height:44px;min-height:44px;flex-shrink:0;gap:6px;flex-wrap:nowrap;margin:0 0 8px}
+.config-left .config-table-heading strong{font-size:.92rem}
+.config-left .config-table-heading small{font-size:.75rem;color:var(--muted)}
+.config-right .section-heading small{font-size:.72rem}
+.config-left .vertical-config,.config-right .raw-preview{height:clamp(240px,calc(100dvh - 230px),900px);max-height:none;min-height:0;margin:0;overflow:auto;overscroll-behavior:contain}
+.config-left .vertical-config table{min-width:340px}
+.config-left .vertical-config th:nth-child(2){width:38%}
+.fixed-action{
+  padding:9px;border-radius:16px;background:linear-gradient(135deg,#ffffffa8,#d9eee399);
+  border:1px solid #ffffffef;box-shadow:0 10px 32px #184c4033,inset 0 1px 0 #ffffffd9;
+  backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
+}
+.fixed-action .primary{border-radius:11px}
+.incomplete-count{color:#806020;font-weight:600}
+@media(max-width:1050px){
+  .sophie-shell,.sophie-shell.config-shell{--rail-width:180px;--rail-gap:20px;padding:12px}
+  .sophie-shell.nav-collapsed,.sophie-shell.config-shell.nav-collapsed{--rail-width:66px}
+  .config-split{gap:16px}
+}
+@media(max-width:760px){
+  .sophie-shell,.sophie-shell.config-shell{--rail-width:168px;--rail-gap:17px;padding:8px}
+  .sophie-shell.nav-collapsed,.sophie-shell.config-shell.nav-collapsed{--rail-width:54px}
+  .sophie-shell .sophie-sidebar{top:8px;padding:8px}
+  .sophie-shell.nav-collapsed .sophie-sidebar{padding:7px 4px}
+  .sophie-shell.nav-collapsed .sophie-sidebar .brand-logo{width:36px;height:36px}
+  .sophie-shell .sophie-sidebar .nav-item{font-size:.78rem;padding:7px}
+  .sophie-shell .sophie-sidebar .nav-clear .nav-label{display:inline}
+  .sophie-shell.nav-collapsed .sophie-sidebar .nav-clear .nav-label{display:none}
+  .config-split{grid-template-columns:minmax(0,1fr);gap:14px}
+  .config-left .vertical-config,.config-right .raw-preview{height:clamp(200px,45dvh,420px)}
+  .config-right .section-heading{height:auto;min-height:44px;flex-wrap:wrap}
+  .student-header{flex-wrap:wrap}
+  .tones{flex-wrap:wrap;max-width:100%}
+}
