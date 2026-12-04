@@ -1,6 +1,5 @@
-import React from "react";
+import React, { act } from "react";
 import { createRoot } from "react-dom/client";
-import { act } from "react-dom/test-utils";
 import Humanizer from "./Humanizer";
 import { humanizeGeneratedTemplate } from "./humanizerService";
 
@@ -14,7 +13,8 @@ let root,host,confirm;
 beforeEach(async()=>{
   global.IS_REACT_ACT_ENVIRONMENT=true;
   confirm=jest.spyOn(window,"confirm").mockReturnValue(true);
-  humanizeGeneratedTemplate.mockClear();
+  humanizeGeneratedTemplate.mockReset();
+  humanizeGeneratedTemplate.mockResolvedValue({direct:"Les acquis doivent être renforcés.",neutre:"Un trimestre satisfaisant.",bienveillant:"Un bilan encourageant."});
   host=document.createElement("div");document.body.appendChild(host);root=createRoot(host);
   await act(async()=>root.render(<Humanizer rows={[{Nom:"IDENTITE FICTIVE","Appréciation":"Résultats satisfaisants."}]}/>));
 });
