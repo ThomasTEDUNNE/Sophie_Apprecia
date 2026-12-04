@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { TONES, LIMIT, localVariant, humanizeGeneratedTemplate } from "./humanizer";
+import { LIMIT, localVariant, humanizeGeneratedTemplate } from "./humanizer";
 import "./glass.css";
 
 const modes = [
@@ -124,7 +124,7 @@ export default function Humanizer({rows}) {
     {visible.map(item=>{
       const row=rows[item.id], done=isCopied(item), status=done?"copied":item.copied!==null?"changed":item.generated?"generated":"original";
       return <article key={item.id} ref={el=>{if(el)cards.current.set(item.id,el);else cards.current.delete(item.id);}} className={"student-card "+status+(active===item.id?" next-active":"")}>
-        <header className="student-header"><div className="student-name"><strong>{row.Nom}</strong>{!compact&&<small>Évaluations : {row["Moy Evaluation"]??"—"} · Activités : {row["Moy Activités"]??row["Moy TP"]??"—"} · T1 : {row["Moy. T1"]||"—"} · T2 : {row["Moy. T2"]||"—"} · T3 : {row["Moy. T3"]||"—"}</small>}</div>
+        <header className="student-header"><div className="student-name"><strong>{row.Nom}</strong>{!compact&&<small>Évaluations : {row["Moy Evaluation"]??"—"} · Activités : {row["Moy Activités"]??row["Moy TP"]??"—"} · Moyenne : {row.Moyenne||"—"} · T1 : {row["Moy. T1"]||"—"} · T2 : {row["Moy. T2"]||"—"} · T3 : {row["Moy. T3"]||"—"}</small>}</div>
           <div className="tones" aria-label="Ton rédactionnel">{modes.map(m=><button key={m.key} type="button" className={"tone "+m.key} title={m.label} aria-label={m.label} aria-pressed={item.tone===m.key} disabled={busy||copyBusy} onClick={()=>selectTone(item,m.key)}><Icon name={m.icon}/></button>)}</div>
         </header>
         <div className="copy-line"><textarea aria-label={"Appréciation de "+row.Nom} rows={compact?2:3} value={item.text} disabled={busy||copyBusy} onChange={e=>patch(item.id,{text:e.target.value})}/><button type="button" className={"copy-button "+(done?"success":"")} disabled={busy||copyBusy||!item.text.trim()||item.text.length>LIMIT} onClick={()=>copy(item)}><Icon name={done?"check":"copy"}/><span>{done?"Copiée":status==="changed"?"Recopier vers Pronote":"Copier vers Pronote"}</span></button></div>
