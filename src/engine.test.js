@@ -53,3 +53,12 @@ test("barèmes et coefficients Pronote depuis les en-têtes seulement",()=>{
   expect(applyColumnDetection({role:"eval",scale:15,manualScale:true,weight:4,manualWeight:true},raw,1,3)).toMatchObject({scale:15,weight:4});
   expect(buildRows(raw,[{role:"name"},{role:"eval",scale:30,weight:1},{role:"eval",scale:10,weight:2},{role:"activity",scale:20,weight:1}],3)[0]["Moy Evaluation"]).toBe("16,00");
 });
+
+test("dates et nombres isolés ne deviennent pas des coefficients ni des barèmes",()=>{
+  for(const heading of ["12/10","12 / 10","12/12/2026","12-12-2026","2026","15"]){
+    expect(detectColumnSettings([["Nom","Devoir"],["",heading],["FICTIF","8"]],1,2)).toMatchObject({scale:20,weight:1,detectedWeight:false,detectedScale:false});
+  }
+  expect(detectColumnSettings([["Nom","Devoir /20"],["","12/11"],["FICTIF","8"]],1,2)).toMatchObject({scale:20,weight:1});
+  expect(detectColumnSettings([["Nom","Devoir"],["","0,5-/40"],["FICTIF","8"]],1,2)).toMatchObject({scale:40,weight:.5});
+  expect(detectColumnSettings([["Nom","Devoir"],["","coef 2 /20"],["FICTIF","8"]],1,2)).toMatchObject({scale:20,weight:2});
+});
