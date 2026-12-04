@@ -64,13 +64,13 @@ export default function App(){
   return <div className={"sophie-shell"+(tab==="config"?" config-shell":"")+(collapsed?" nav-collapsed":"")}>
     <aside className="sophie-sidebar glass-panel" aria-label="Navigation SOPHIE">
       <div className="nav-brand"><div className="brand"><img className="brand-logo" src={process.env.PUBLIC_URL+"/sophie-logo.svg"} alt="SOPHIE"/></div><button className="nav-toggle" type="button" aria-label={collapsed?"Développer le menu":"Réduire le menu"} aria-expanded={!collapsed} title={collapsed?"Développer le menu":"Réduire le menu"} onClick={toggleNav}><NavIcon name={collapsed?"expand":"collapse"}/></button></div>
-      <div className="brand-subtitle">ASSISTANT PÉDAGOGIQUE · V2.4</div>
+      <div className="brand-subtitle">ASSISTANT PÉDAGOGIQUE · V2.4.1</div>
       <nav className="nav-links">{tabs.map(([key,label,icon])=><button key={key} className="nav-item" type="button" title={label} aria-label={label} aria-current={tab===key?"page":undefined} disabled={(key==="config"&&!raw.length)||(key==="humanizer"&&!rows.length)} onClick={()=>go(key)}><NavIcon name={icon}/><span className="nav-label">{label}</span></button>)}</nav>
       <div className="privacy-chip nav-privacy" title="Données de classe en mémoire locale" aria-label="Données de classe en mémoire locale"><NavIcon name="shield"/><span className="nav-label">Données de classe en mémoire locale</span></div>
       <button className="nav-item nav-clear" type="button" title="Effacer la session" aria-label="Effacer la session" onClick={clear}><NavIcon name="trash"/><span className="nav-label">Effacer la session</span></button>
     </aside>
     <main className="sophie-main">
-      <header className={"sophie-top"+(tab==="humanizer"?" workspace-header":"")}><div><h1>Assistant d’appréciations</h1><p>Système Optimisé Pour Harmoniser les Interactions Éducatives</p></div><span className="privacy-chip">SOPHIE 2.4 Glass</span></header>
+      <header className={"sophie-top"+(tab==="humanizer"?" workspace-header":"")}><div><h1>Assistant d’appréciations</h1><p>Système Optimisé Pour Harmoniser les Interactions Éducatives</p></div><span className="privacy-chip">SOPHIE 2.4.1 Glass</span></header>
       {error&&<p role="alert" className="over-limit">{error}</p>}
       {dirty&&rows.length>0&&<p role="status">La configuration a changé. Regénérez les appréciations pour appliquer les nouveaux paramètres.</p>}
       {tab==="import"&&<section className="glass-panel"><h2>Importer une classe</h2><p>Importez un fichier CSV ou collez directement les notes récupérées depuis Pronote. Le fichier est lu dans votre navigateur.</p>
