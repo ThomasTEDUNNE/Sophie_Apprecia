@@ -252,3 +252,20 @@ th select{display:block;width:100%;min-width:105px;margin:5px 0!important}
 .ai-settings details{font-size:.82rem;padding-top:10px;border-top:1px solid var(--line)}
 .ai-settings a{color:var(--accent);font-size:.83rem}
 @media(max-width:700px){.config-left .vertical-config{max-height:65vh;min-height:220px}.config-right .raw-preview{max-height:220px}.config-left .vertical-config th:nth-child(3),.config-left .vertical-config th:nth-child(4){width:58px}}
+
+/* V2.4 : écran de progression, hors des panneaux Glass qui créent un contexte fixe. */
+.humanize-loading{position:fixed;inset:0;z-index:1000;background:#173c3255;backdrop-filter:blur(7px);display:grid;place-items:center;padding:20px;overscroll-behavior:contain}
+.humanize-loading-card{width:min(440px,100%);background:#f9fdfbf5;border:1px solid white;box-shadow:0 20px 70px #163f3450;border-radius:22px;padding:27px;text-align:center;color:var(--ink)}
+.humanize-loading-card h2{text-align:center;margin:15px 0 8px;font-size:1.35rem}
+.loading-logo{width:62px;height:62px;object-fit:contain;border-radius:14px;display:block;margin:0 auto 15px}
+.loading-spinner{width:26px;height:26px;border:3px solid #d5e9dd;border-top-color:#26996b;border-radius:50%;margin:0 auto;animation:sophie-spin .9s linear infinite}
+@keyframes sophie-spin{to{transform:rotate(360deg)}}
+.humanize-loading-card p{font-size:.85rem;color:var(--muted);margin:10px 0}
+.loading-numbers{display:flex;align-items:baseline;justify-content:space-between;margin:18px 0 7px;font-variant-numeric:tabular-nums}
+.loading-numbers strong{font-size:1.55rem;color:var(--accent)}
+.loading-numbers span{font-size:1rem;font-weight:650}
+.humanize-loading-card .progress-track{height:9px}
+.humanize-loading-card .loading-help{font-size:.76rem}
+.humanize-loading-card button{margin-top:7px}
+.tone.tone-ready:not([aria-pressed=true]){color:#527d6d;background:#eef5f0;border-color:#d6e5df}
+@media(prefers-reduced-motion:reduce){.loading-spinner{animation:none}}
