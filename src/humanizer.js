@@ -8,6 +8,7 @@ export const LIMIT = 300;
 // Ce moteur de secours est déterministe : il ne s'agit pas d'une IA.
 export function localVariant(base, tone) {
   let text = base.trim()
+    .replace(/([.!?])(?=\p{Lu})/gu,"$1 ")
     .replace(/sur cette durée/g, "sur cette période")
     .replace(/Excellents résultats obtenus sur cette période\./g, "Excellents résultats sur la période.")
     .replace(/De bons résultats ont été obtenus sur cette période\./g, "De bons résultats sur la période.")
@@ -18,11 +19,35 @@ export function localVariant(base, tone) {
     .replace(/Bonnes performances dans les activités\./g, "De bons résultats dans les activités.")
     .replace(/Performances moyennes dans les activités\./g, "Des résultats moyens dans les activités.")
     .replace(/Performances fragiles dans les activités\./g, "Des acquis fragiles dans les activités.")
-    .replace(/Cependant, l'appréciation doit être nuancée en tenant compte du taux de présence aux évaluations\./g, "Le bilan reste à nuancer compte tenu des évaluations non réalisées.")
+    .replace(/Les attentes dans les activités n'ont pas été atteintes\./g,"Les acquis en activités restent insuffisants.")
+    .replace(/En progression par rapport à la période précédente\./g,"En progression depuis la période précédente.")
+    .replace(/Baisse par rapport à la période précédente\./g,"Des résultats en baisse depuis la période précédente.")
+    .replace(/Le bilan reste à nuancer compte tenu des évaluations signalées comme absentes\./g,"Bilan à nuancer : des évaluations non réalisées.")
     .replace(/Félicitations pour ton travail\./g, "Félicitations pour ces résultats.")
-    .replace(/\s+/g," ");
-  if (tone === "direct") text = text.replace(/Il serait souhaitable de/g,"Il faut").replace(/permettra de/g,"doit permettre de").replace(/Des résultats encore fragiles\./g,"Les résultats restent fragiles.");
-  if (tone === "bienveillant") text = text.replace(/Les résultats restent insuffisants\./g,"Les acquis restent à renforcer.").replace(/Des résultats encore fragiles\./g,"Des acquis encore à consolider.").replace(/Il est essentiel de/g,"Il serait utile de");
+    .replace(/Investis un peu plus de temps dans les activités[^.]*\./g,"Il reste à consolider les acquis en activités.")
+    .replace(/Renforce tes compétences dans les activités[^.]*\./g,"Il reste à consolider les acquis en activités.")
+    .replace(/Travaille davantage sur les activités[^.]*\./g,"Les acquis en activités restent à consolider.")
+    .replace(/Revois sérieusement les bases des activités[^.]*\./g,"Il faut reprendre les bases en activités.")
+    .replace(/Concentre-toi sur les concepts théoriques[^.]*\./g,"Il reste à renforcer les connaissances théoriques.")
+    .replace(/Continue à travailler régulièrement[^.]*\./g,"Il faut poursuivre dans cette voie.")
+    .replace(/Consacre un peu plus de temps aux activités[^.]*\./g,"Il reste à consolider les acquis en activités.")
+    .replace(/Un effort supplémentaire en activité[^.]*\./g,"Il reste à consolider les acquis en activités.")
+    .replace(/Il est important de renforcer tes compétences dans les activités[^.]*\./g,"Les acquis en activités doivent être consolidés.")
+    .replace(/Intéresse-toi davantage à la théorie[^.]*\./g,"Les acquis théoriques restent à consolider.")
+    .replace(/Intensifie tes révisions théoriques[^.]*\./g,"Il faut approfondir les connaissances théoriques.")
+    .replace(/Un travail plus régulier te permettra[^.]*\./g,"Il reste à consolider les acquis.")
+    .replace(/Un renforcement des compétences en activité[^.]*\./g,"Les acquis en activités restent à renforcer.")
+    .replace(/Consacre plus de temps à l'étude et à la pratique[^.]*\./g,"Il reste à consolider les acquis théoriques et pratiques.")
+    .replace(/Revois tes bases théoriques[^.]*\./g,"Il faut reprendre les bases théoriques.")
+    .replace(/Redouble d’efforts en théorie[^.]*\./g,"Les connaissances théoriques doivent être renforcées.")
+    .replace(/Revois les bases[^.]*\./g,"Il faut reprendre les bases.")
+    .replace(/Il est essentiel de revoir tes bases théoriques[^.]*\./g,"Il faut reprendre les bases théoriques.")
+    .replace(/Concentre-toi sur la théorie[^.]*\./g,"Les connaissances théoriques restent à consolider.")
+    .replace(/Renforce ton travail[^.]*\./g,"Les acquis restent à renforcer.")
+    .replace(/Revois sérieusement tes bases théoriques et pratiques[^.]*\./g,"Il faut reprendre les bases théoriques et pratiques.")
+    .replace(/\s+/g," ").trim();
+  if (tone === "direct") text = text.replace(/Il reste à/g,"Il faut").replace(/restent à consolider/g,"doivent être consolidés").replace(/restent à renforcer/g,"doivent être renforcés").replace(/Des résultats encore fragiles\./g,"Les résultats restent fragiles.");
+  if (tone === "bienveillant") text = text.replace(/Les résultats restent insuffisants\./g,"Les acquis restent à renforcer.").replace(/Des résultats encore fragiles\./g,"Des acquis encore à consolider.").replace(/Il faut reprendre les bases/g,"La reprise des bases favorisera la progression :").replace(/progression : théoriques et pratiques/g,"progression en théorie et en pratique").replace(/progression : théoriques/g,"progression en théorie").replace(/progression : en activités/g,"progression dans les activités").replace(/progression :\./g,"progression.").replace(/Il faut poursuivre dans cette voie\./g,"Une dynamique à poursuivre.").replace(/Il faut approfondir les connaissances théoriques\./g,"Approfondir les connaissances théoriques permettra de progresser.");
   return text;
 }
 
