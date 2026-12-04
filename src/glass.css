@@ -220,3 +220,35 @@ th select{display:block;width:100%;min-width:105px;margin:5px 0!important}
   .sophie-shell .sophie-sidebar .nav-clear{margin:0}
 }
 @media(max-width:600px){.sophie-sidebar .nav-clear .nav-label{display:none}.sophie-sidebar .nav-item{font-size:.77rem;gap:5px}.sophie-sidebar .nav-item svg{width:18px;height:18px}}
+
+/* V2.3 : la hauteur est consacrée aux lignes, pas aux filtres. */
+.config-left .config-filters.minimal{justify-content:flex-end;margin:0 0 7px;min-height:26px}
+.config-left .vertical-config{max-height:calc(100dvh - 190px);min-height:260px}
+.config-left .vertical-config table{min-width:340px}
+.config-left .vertical-config th:first-child{width:auto}
+.config-left .vertical-config th:nth-child(2){width:38%}
+.config-left .vertical-config th:nth-child(3),.config-left .vertical-config th:nth-child(4){width:65px}
+.config-left .vertical-config th,.config-left .vertical-config td{padding:5px 6px!important}
+.config-right .raw-preview{max-height:calc(100dvh - 190px)}
+.config-panel .config-start{margin:8px 0 12px}
+.config-panel .config-title h2{font-size:1.35rem}
+.config-panel .config-start small{display:none}
+.config-panel .config-bottom{margin-top:9px}
+.sophie-shell.config-shell .sophie-top{display:none}
+.humanizer .student-details.always-visible{margin-top:5px;padding-top:0;border-top:0}
+.humanizer .observation-tags button{font-size:.72rem;padding:4px 8px;line-height:1.25}
+.humanizer .student-notice{margin:4px 0;font-size:.75rem;color:#806020}
+.humanizer .tone.sophie-local[aria-pressed=true]{border:2px solid #009c59;background:#e1f4e9}
+.ai-settings{max-width:760px}
+.ai-settings p{font-size:.88rem;color:var(--muted)}
+.ai-route{display:flex;flex-direction:column;gap:4px;background:#e6f3eb;border:1px solid var(--line);border-radius:11px;padding:12px;margin:12px 0}
+.ai-route small{font-size:.8rem;color:var(--muted)}
+.ai-fields{display:flex;flex-direction:column;gap:13px;margin:16px 0}
+.ai-fields label{font-size:.87rem;font-weight:600;display:flex;flex-direction:column;gap:5px}
+.ai-fields label:has(input[type=checkbox]){flex-direction:row;align-items:center;font-weight:400}
+.ai-fields select,.ai-fields input:not([type=checkbox]){width:100%}
+.key-line,.ai-buttons{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.key-line input{flex:1;min-width:0}
+.ai-settings details{font-size:.82rem;padding-top:10px;border-top:1px solid var(--line)}
+.ai-settings a{color:var(--accent);font-size:.83rem}
+@media(max-width:700px){.config-left .vertical-config{max-height:65vh;min-height:220px}.config-right .raw-preview{max-height:220px}.config-left .vertical-config th:nth-child(3),.config-left .vertical-config th:nth-child(4){width:58px}}
