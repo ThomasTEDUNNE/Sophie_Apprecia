@@ -35,7 +35,7 @@ export function localVariant(base, tone) {
     .replace(/Il est important de renforcer tes compétences dans les activités[^.]*\./g,"Les acquis en activités doivent être consolidés.")
     .replace(/Intéresse-toi davantage à la théorie[^.]*\./g,"Les acquis théoriques restent à consolider.")
     .replace(/Intensifie tes révisions théoriques[^.]*\./g,"Il faut approfondir les connaissances théoriques.")
-    .replace(/Un travail plus régulier te permettra[^.]*\./g,"Il reste à consolider les acquis.")
+    .replace(/Un travail plus régulier[^.]*te permettra[^.]*\./g,"Il reste à consolider les acquis.")
     .replace(/Un renforcement des compétences en activité[^.]*\./g,"Les acquis en activités restent à renforcer.")
     .replace(/Consacre plus de temps à l'étude et à la pratique[^.]*\./g,"Il reste à consolider les acquis théoriques et pratiques.")
     .replace(/Revois tes bases théoriques[^.]*\./g,"Il faut reprendre les bases théoriques.")
@@ -46,7 +46,7 @@ export function localVariant(base, tone) {
     .replace(/Renforce ton travail[^.]*\./g,"Les acquis restent à renforcer.")
     .replace(/Revois sérieusement tes bases théoriques et pratiques[^.]*\./g,"Il faut reprendre les bases théoriques et pratiques.")
     .replace(/\s+/g," ").trim();
-  if (tone === "direct") text = text.replace(/Il reste à/g,"Il faut").replace(/restent à consolider/g,"doivent être consolidés").replace(/restent à renforcer/g,"doivent être renforcés").replace(/Des résultats encore fragiles\./g,"Les résultats restent fragiles.");
+  if (tone === "direct") text = text.replace(/Il reste à/g,"Il faut").replace(/Les acquis théoriques restent à consolider/g,"Les acquis théoriques doivent être consolidés").replace(/Les connaissances théoriques restent à consolider/g,"Les connaissances théoriques doivent être consolidées").replace(/Les acquis en activités restent à consolider/g,"Les acquis en activités doivent être consolidés").replace(/Des résultats encore fragiles\./g,"Les résultats restent fragiles.");
   if (tone === "bienveillant") text = text.replace(/Les résultats restent insuffisants\./g,"Les acquis restent à renforcer.").replace(/Des résultats encore fragiles\./g,"Des acquis encore à consolider.").replace(/Il faut reprendre les bases/g,"La reprise des bases favorisera la progression :").replace(/progression : théoriques et pratiques/g,"progression en théorie et en pratique").replace(/progression : théoriques/g,"progression en théorie").replace(/progression : en activités/g,"progression dans les activités").replace(/progression :\./g,"progression.").replace(/Il faut poursuivre dans cette voie\./g,"Une dynamique à poursuivre.").replace(/Il faut approfondir les connaissances théoriques\./g,"Approfondir les connaissances théoriques permettra de progresser.");
   return text;
 }
