@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { LIMIT, localVariant, humanizeGeneratedTemplate } from "./humanizerService";
 import {DEFAULT_AI,chooseRoute,personalBatch,autoConnect} from "./personalAI";
 import "./glass.css";
@@ -27,7 +28,7 @@ function Icon({name}) {
 
 const initial = rows => rows.map((r,i)=>({
   id:i, original:r["Appréciation"], text:r["Appréciation"], tone:"neutre",
-  generated:false, copied:null, tags:[], edited:false, source:"original", error:""
+  generated:false, copied:null, tags:[], edited:false, source:"original", error:"", variants:null
 }));
 export default function Humanizer({rows,ai=DEFAULT_AI,onModel}) {
   const [items,setItems]=useState(()=>initial(rows));
@@ -35,7 +36,8 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel}) {
   const [external,setExternal]=useState("");
   const [mode,setMode]=useState("local");
   const [busy,setBusy]=useState(false);
-  const [progress,setProgress]=useState({done:0,total:0});
+  const [progress,setProgress]=useState({done:0,total:0,ready:0,stage:""});
+  const [bulkLoading,setBulkLoading]=useState(false);
   const [autoScroll,setAutoScroll]=useState(true);
   const [compact,setCompact]=useState(true);
   const [notice,setNotice]=useState("");
@@ -47,6 +49,8 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel}) {
   const isCopied = item => !!item.text.trim() && item.copied===item.text;
   const copiedCount=items.filter(isCopied).length;
   const generatedCount=items.filter(i=>i.generated).length;
+  const allTonesReady=item=>modes.every(m=>item.variants?.[m.key]?.source==="ia");
+  const readyCount=items.filter(allTonesReady).length;
   const patch=(id,change)=>setItems(prev=>prev.map(i=>i.id===id?{...i,...change}:i));
   const addLocal=(base,item)=>[base.trim(),...item.tags.map(t=>observations.find(o=>o[0]===t)?.[1]).filter(p=>p&&!base.includes(p))].filter(Boolean).join(" ");
   function toggleObservation(item,label,phrase){
@@ -66,77 +70,109 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel}) {
     }
     return cache.current.get(template);
   }
-  async function run(targets, useAI=mode==="ia") {
+  function buildVariants(item,response){
+    return Object.fromEntries(modes.map(({key})=>{
+      const value=response?.[key];
+      return [key,typeof value==="string"&&value.trim()&&value.length<=LIMIT
+        ?{text:value,source:"ia"}
+        :{text:localVariant(item.original,key),source:"local"}];
+    }));
+  }
+  function applyVariant(item,tone,variant,extra={}){
+    const text=addLocal(variant.text,item);
+    if(text.length>LIMIT){
+      patch(item.id,{...extra,error:"Cette variante avec les précisions dépasse 300 caractères. Texte précédent conservé."});
+      return false;
+    }
+    patch(item.id,{...extra,text,tone,generated:true,source:variant.source,edited:false});
+    return true;
+  }
+  async function run(targets,useAI=true,collective=false) {
     if(pending.current||copyLock.current||!targets.length)return;
-    if(targets.some(i=>i.edited)&&!window.confirm("Certaines appréciations ont été modifiées manuellement. Remplacer ces textes par les nouvelles formulations ?"))return;
     const route=useAI?chooseRoute(ai):"local";
+    const work=route==="local"?targets:targets.filter(item=>!allTonesReady(item));
+    if(!work.length){setNotice("Les trois tonalités sont déjà disponibles pour cette sélection.");return;}
+    if(work.some(i=>i.edited)&&!window.confirm("Certaines appréciations ont été modifiées manuellement. Remplacer ces textes par les nouvelles formulations ?"))return;
     const destination=route==="personal"?ai.provider:route;
     if(route!=="local"&&external!==destination){
       if(!window.confirm("Autorisez-vous l’envoi des formulations génériques issues des règles au service "+(route==="personal"?ai.provider:"historique")+" ? Les identités, notes brutes et précisions restent locales. Cet usage doit être autorisé par votre établissement."))return;
       setExternal(destination);
     }
     setMode(route==="local"?"local":"ia");
-    pending.current=true;setBusy(true);setNotice("");setProgress({done:0,total:targets.length});
+    pending.current=true;setBusy(true);setBulkLoading(collective&&route!=="local");setNotice("");
+    setProgress({done:0,total:work.length,ready:0,stage:route==="personal"?"Préparation du fournisseur IA":route==="integrated"?"Connexion au Humaniseur historique":"Reformulation locale"});
     const abort=new AbortController();controller.current=abort;
-    let failed=0, fallback=0;
+    let failed=0,fallback=0;
     const valid=()=>!abort.signal.aborted&&mounted.current;
-    function finish(item,base,source,error=""){
+    function finish(item,response,reason="",explicitLocal=false){
       if(!valid())return;
-      const text=addLocal(base,item);
-      if(text.length>LIMIT){failed++;patch(item.id,{error:"Les précisions et le nouveau texte dépassent 300 caractères. Texte précédent conservé."});}
-      else patch(item.id,{text,tone:item.tone,generated:true,source,error,edited:false});
-      setProgress(p=>({...p,done:p.done+1}));
-    }
-    function local(item,reason=""){
-      if(reason)fallback++;
-      finish(item,localVariant(item.original,item.tone),"local",reason?"IA indisponible — SOPHIE Local utilisé. "+reason:"");
+      const variants=buildVariants(item,response);
+      if(!explicitLocal){
+        for(const m of modes)if(variants[m.key].source!=="ia"&&item.variants?.[m.key]?.source==="ia")variants[m.key]=item.variants[m.key];
+      }
+      const full=modes.every(m=>variants[m.key].source==="ia");
+      if(!full&&!explicitLocal)fallback++;
+      const extra={error:!full&&!explicitLocal?"Variantes IA incomplètes ou indisponibles — SOPHIE Local complète les propositions."+(reason?" "+reason:""):""};
+      if(!explicitLocal)extra.variants=variants;
+      if(!applyVariant(item,item.tone,variants[item.tone],extra))failed++;
+      setProgress(p=>({...p,done:p.done+1,ready:p.ready+(full?1:0)}));
     }
     try{
-      if(route==="local"){targets.forEach(item=>local(item));}
+      if(route==="local"){work.forEach(item=>finish(item,null,"",!useAI));}
       else if(route==="personal"){
-        let conf=ai;
+        let conf=ai,unavailable="";
         try{
-          if(!conf.model){const model=await autoConnect(conf,abort.signal);conf={...conf,model};if(valid())onModel?.(model,ai);}
-          const unique=[...new Set(targets.map(item=>item.original))];
-          const results=new Map();
-          let unavailable="";
-          for(let offset=0;offset<unique.length&&valid();offset+=5){
-            const group=unique.slice(offset,offset+5);
-            try{
-              const response=await personalBatch(conf,group,abort.signal);
-              group.forEach((text,i)=>results.set(text,response[i]));
-            }catch(e){unavailable=e?.message||"Service indisponible.";break;}
+          if(!conf.model){
+            setProgress(p=>({...p,stage:"Sélection automatique du modèle"}));
+            const model=await autoConnect(conf,abort.signal);
+            conf={...conf,model};if(valid())onModel?.(model,ai);
           }
-          targets.forEach(item=>{
-            const variant=results.get(item.original)?.[item.tone];
-            if(variant)finish(item,variant,"ia");
-            else local(item,unavailable||"Variante indisponible.");
-          });
-        }catch(e){if(valid())targets.forEach(item=>local(item,e?.message||"Service indisponible."));}
-      }else{
-        // Service historique : limiter la concurrence et arrêter les appels sur quota.
-        let unavailable="";
-        for(const item of targets){
+        }catch(e){unavailable=e?.message||"Service indisponible.";}
+        const unique=[...new Set(work.map(item=>item.original))];
+        const totalLots=Math.ceil(unique.length/5);
+        for(let offset=0;offset<unique.length&&valid();offset+=5){
+          const group=unique.slice(offset,offset+5);
+          setProgress(p=>({...p,stage:unavailable?"Finalisation locale":"Lot "+(Math.floor(offset/5)+1)+" / "+totalLots+" · trois tonalités par profil"}));
+          let response=[];
+          if(!unavailable){
+            try{response=await personalBatch(conf,group,abort.signal);}
+            catch(e){unavailable=e?.message||"Service indisponible.";}
+          }
           if(!valid())break;
-          if(unavailable){local(item,unavailable);continue;}
-          try{
-            const variants=await getVariants(item,abort.signal);
-            if(!variants[item.tone])throw Error("Variante indisponible.");
-            finish(item,variants[item.tone],"ia");
-          }catch(e){
+          const byText=new Map(group.map((text,i)=>[text,response[i]]));
+          work.filter(item=>byText.has(item.original)).forEach(item=>finish(item,byText.get(item.original),unavailable));
+        }
+      }else{
+        let unavailable="";
+        for(const item of work){
+          if(!valid())break;
+          if(unavailable){finish(item,null,unavailable);continue;}
+          setProgress(p=>({...p,stage:"Humaniseur historique · profil suivant"}));
+          try{const variants=await getVariants(item,abort.signal);finish(item,variants);}
+          catch(e){
             if(!valid())break;
             const reason=e?.message||"Service indisponible.";
             if(/quota|crédit|429|402|refusé|connexion/i.test(reason))unavailable=reason;
-            local(item,reason);
+            finish(item,null,reason);
           }
         }
       }
     }finally{
       pending.current=false;
-      if(mounted.current){setBusy(false);setNotice(abort.signal.aborted?"Traitement interrompu.":[fallback?fallback+" appréciation(s) traitées avec SOPHIE Local.":"Reformulation terminée.",failed?failed+" texte(s) précédent(s) conservé(s).":""].filter(Boolean).join(" "));}
+      if(mounted.current){
+        setBusy(false);setBulkLoading(false);
+        setNotice(abort.signal.aborted?"Traitement interrompu. Les variantes déjà reçues sont conservées.":[fallback?fallback+" élève(s) avec des variantes locales de secours.":useAI?"Trois tonalités disponibles sans nouvel appel IA.":"Reformulation locale terminée.",failed?failed+" texte(s) précédent(s) conservé(s).":""].filter(Boolean).join(" "));
+      }
     }
   }
   function selectTone(item,tone) {
+    if(pending.current||copyLock.current)return;
+    const saved=item.variants?.[tone];
+    if(saved){
+      if(item.edited&&!window.confirm("Remplacer le texte modifié par cette variante déjà disponible ?"))return;
+      applyVariant(item,tone,saved,{error:saved.source==="local"?"Variante SOPHIE Local — aucun nouvel appel IA.":""});
+      return;
+    }
     run([{...item,tone}],true);
   }
   async function copy(item) {
@@ -160,11 +196,11 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel}) {
   }
   const visible=items.filter(i=>filter==="all"||(filter==="todo"&&!isCopied(i))||(filter==="done"&&isCopied(i)));
   return <section className="humanizer glass-panel" aria-label="Appréciations">
-    <header className="humanizer-header"><h2>Appréciations</h2><div className="compact-stats"><span>{items.length} élèves</span><span>·</span><span>{generatedCount} reformulées</span><span>·</span><strong>{copiedCount}/{items.length} copiées</strong></div></header>
+    <header className="humanizer-header"><h2>Appréciations</h2><div className="compact-stats"><span>{items.length} élèves</span><span>·</span><span>{generatedCount} reformulées</span><span>·</span><span>{readyCount} avec 3 tons IA</span><span>·</span><strong>{copiedCount}/{items.length} copiées</strong></div></header>
     <div className="progress-track" role="progressbar" aria-label="Appréciations copiées" aria-valuenow={copiedCount} aria-valuemax={items.length}><span style={{width:100*copiedCount/Math.max(1,items.length)+"%"}}/></div>
     <div className="humanizer-toolbar">
       <div className="action-group">
-        <button className="primary" disabled={busy||copyBusy||items.every(isCopied)} onClick={()=>run(items.filter(i=>!isCopied(i)),true)}><Icon name="sparkle"/> Humaniser la classe (IA)</button>
+        <button className="primary" disabled={busy||copyBusy||items.every(isCopied)} onClick={()=>run(items.filter(i=>!isCopied(i)),true,true)}><Icon name="sparkle"/> Humaniser la classe (IA)</button>
         <button disabled={busy||copyBusy||items.every(isCopied)} onClick={()=>run(items.filter(i=>!isCopied(i)),false)}>SOPHIE (Local)</button>
         {busy&&<button onClick={()=>controller.current?.abort()}>Arrêter</button>}
       </div>
@@ -180,7 +216,7 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel}) {
       const row=rows[item.id], done=isCopied(item), status=done?"copied":item.copied!==null?"changed":item.generated?"generated":"original";
       return <article key={item.id} ref={el=>{if(el)cards.current.set(item.id,el);else cards.current.delete(item.id);}} className={"student-card "+status+(active===item.id?" next-active":"")}>
         <header className="student-header"><div className="student-name"><strong>{row.Nom}</strong>{<small>Évaluations : {row["Moy Evaluation"]??"—"} · Activités : {row["Moy Activités"]??row["Moy TP"]??"—"} · Moyenne : {row.Moyenne||"—"}{["Moy. T1","Moy. T2","Moy. T3"].filter(k=>row[k]&&row[k]!=="—").map(k=>" · "+k.replace("Moy. ","")+": "+row[k]).join("")}</small>}</div>
-          <div className="tones" aria-label="Ton rédactionnel">{modes.map(m=><button key={m.key} type="button" className={"tone "+m.key} title={m.label+" — humaniser avec l’IA"} aria-label={m.label} aria-pressed={item.source==="ia"&&item.tone===m.key} disabled={busy||copyBusy} onClick={()=>selectTone(item,m.key)}><Icon name={m.icon}/></button>)}<button className="tone sophie-local" title="SOPHIE (Local) — reformuler sans IA" aria-label="SOPHIE Local" aria-pressed={item.source!=="ia"} disabled={busy||copyBusy} onClick={()=>run([{...item,tone:"neutre"}],false)}><img src={process.env.PUBLIC_URL+"/sophie-logo.svg"} alt=""/><span>SOPHIE</span></button></div>
+          <div className="tones" aria-label="Ton rédactionnel">{modes.map(m=><button key={m.key} type="button" className={"tone "+m.key+(item.variants?.[m.key]?.source==="ia"?" tone-ready":"")} title={m.label+(item.variants?.[m.key]?" — variante disponible immédiatement":" — humaniser avec l’IA")} aria-label={m.label} aria-pressed={item.source==="ia"&&item.tone===m.key} disabled={busy||copyBusy} onClick={()=>selectTone(item,m.key)}><Icon name={m.icon}/></button>)}<button className="tone sophie-local" title="SOPHIE (Local) — reformuler sans IA" aria-label="SOPHIE Local" aria-pressed={item.source!=="ia"} disabled={busy||copyBusy} onClick={()=>run([{...item,tone:"neutre"}],false)}><img src={process.env.PUBLIC_URL+"/sophie-logo.svg"} alt=""/><span>SOPHIE</span></button></div>
         </header>
         <div className="copy-line"><textarea aria-label={"Appréciation de "+row.Nom} rows={compact?2:3} value={item.text} disabled={busy||copyBusy} onChange={e=>patch(item.id,{text:e.target.value,edited:true,error:""})}/><button type="button" className={"copy-button "+(done?"success":"")} disabled={busy||copyBusy||!item.text.trim()||item.text.length>LIMIT} onClick={()=>copy(item)}><Icon name={done?"check":"copy"}/><span>{done?"Copiée":status==="changed"?"Recopier vers Pronote":"Copier vers Pronote"}</span></button></div>
         <footer className="student-footer"><small className={item.text.length>LIMIT?"over-limit":""}>{item.text.length}/{LIMIT} caractères · {done?"Copiée":status==="changed"?"À recopier":item.source==="ia"?"Humanisée IA":"SOPHIE Local"}</small></footer>
@@ -188,6 +224,7 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel}) {
         <div className="student-details always-visible"><div className="observation-tags" aria-label="Précisions à ajouter à l’appréciation">{observations.map(([label,phrase])=><button key={label} disabled={busy||copyBusy} aria-pressed={item.tags.includes(label)} onClick={()=>toggleObservation(item,label,phrase)}>{item.tags.includes(label)?"✓ ":""}{label}</button>)}</div></div>
       </article>
     })}
+    {bulkLoading&&createPortal(<div className="humanize-loading" role="dialog" aria-modal="true" aria-labelledby="humanize-loading-title"><div className="humanize-loading-card"><img className="loading-logo" src={process.env.PUBLIC_URL+"/sophie-logo.svg"} alt="SOPHIE"/><div className="loading-spinner" aria-hidden="true"/><h2 id="humanize-loading-title">Humanisation de la classe</h2><p role="status">{progress.stage}</p><div className="loading-numbers"><strong>{progress.done} / {progress.total}</strong><span>{Math.round(100*progress.done/Math.max(1,progress.total))} %</span></div><div className="progress-track" role="progressbar" aria-label="Traitement de la classe" aria-valuenow={progress.done} aria-valuemax={progress.total}><span style={{width:100*progress.done/Math.max(1,progress.total)+"%"}}/></div><p>{progress.ready} élève(s) avec les trois tons IA disponibles</p><p className="loading-help">Les variantes reçues restent en mémoire. Aucun nom ni prénom n’est transmis.</p><button autoFocus onClick={()=>controller.current?.abort()}>Arrêter le traitement</button></div></div>,document.body)}
     {!visible.length&&<p className="empty">Aucun élève dans ce filtre.</p>}
     <button className="subtle" disabled={busy||copyBusy} onClick={()=>setItems(prev=>prev.map(i=>({...i,copied:null})))}>Réinitialiser le suivi des copies</button>
   </section>;
