@@ -269,3 +269,7 @@ th select{display:block;width:100%;min-width:105px;margin:5px 0!important}
 .humanize-loading-card button{margin-top:7px}
 .tone.tone-ready:not([aria-pressed=true]){color:#527d6d;background:#eef5f0;border-color:#d6e5df}
 @media(prefers-reduced-motion:reduce){.loading-spinner{animation:none}}
+
+/* V2.4.1 : relance ciblée des seules variantes manquantes. */
+.humanizer .student-footer .retry-ai{display:inline-flex;align-items:center;gap:5px;border:1px solid #d5c28a;background:#fff9e9;color:#755613;border-radius:7px;padding:4px 8px;font-size:.73rem;font-weight:600;white-space:nowrap}
+.humanizer .student-footer .retry-ai:hover{background:#ffefc5}
