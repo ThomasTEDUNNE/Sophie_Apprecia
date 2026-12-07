@@ -40,7 +40,7 @@ test("les précisions s’ajoutent et se retirent immédiatement, même hors ord
   const chip=label=>[...host.querySelectorAll(".observation-tags button")].find(b=>b.textContent.includes(label));
   await click(chip("Autonomie"));
   await click(chip("Félicitations"));
-  expect(value()).toBe("Résultats satisfaisants. Bonne autonomie. Félicitations !");
+  expect(value()).toBe("Résultats satisfaisants. Une bonne autonomie est à souligner. Félicitations !");
   await click(chip("Autonomie"));
   expect(value()).toBe("Résultats satisfaisants. Félicitations !");
   expect(humanizeGeneratedTemplate).not.toHaveBeenCalled();
@@ -154,4 +154,18 @@ test("sans clé personnelle aucun traitement par lots n’est proposé, mais les
   expect(buttons().some(b=>b.textContent.includes("Humaniser la classe")||b.textContent.includes("Relancer les élèves"))).toBe(true);
   await act(async()=>root.render(<Humanizer key="no-batch" rows={rows} ai={{...DEFAULT_AI,integrated:false}}/>));
   expect(buttons().some(b=>b.textContent.includes("Humaniser la classe")||b.textContent.includes("Relancer les élèves"))).toBe(false);
+});
+
+test("les observations se combinent sans réseau et restent réversibles après changement de ton",async()=>{
+  const chip=label=>[...host.querySelectorAll(".observation-tags button")].find(b=>b.textContent.includes(label));
+  await click(chip("Travail sérieux"));await click(chip("Participation active"));await click(chip("Autonomie"));
+  expect(value()).toBe("Résultats satisfaisants. Un travail sérieux, une participation active et une bonne autonomie sont à souligner.");
+  await click(chip("Participation active"));
+  expect(value()).toBe("Résultats satisfaisants. Un travail sérieux et une bonne autonomie sont à souligner.");
+  expect(humanizeGeneratedTemplate).not.toHaveBeenCalled();
+  await click(host.querySelector('[aria-label="Équilibré"]'));
+  expect(humanizeGeneratedTemplate.mock.calls[0][0]).toBe("Résultats satisfaisants.");
+  expect(value()).toBe("Un trimestre satisfaisant. Un travail sérieux et une bonne autonomie sont à souligner.");
+  await click(chip("Travail sérieux"));await click(chip("Autonomie"));
+  expect(value()).toBe("Un trimestre satisfaisant.");
 });

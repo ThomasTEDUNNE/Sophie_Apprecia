@@ -44,11 +44,20 @@ test("une moyenne officielle élevée ne masque pas un domaine renseigné en ret
   expect(generateAppreciation(18,null,8,100,[18])).toContain("Les évaluations sont en retrait");
   expect(generateAppreciation(18,null,8,100,[18])).not.toContain("Félicitations");
   expect(generateAppreciation(18,12,12,100,[18])).toContain("Les évaluations et les activités sont en retrait");
-  expect(generateAppreciation(8,18,null,100,[8])).toContain("Les activités renseignées sont mieux réussies");
+  expect(generateAppreciation(8,18,null,100,[8])).toContain("Excellents résultats dans les activités");
 });
 
 test("les conseils restent universels sans présumer du type d'évaluation ni de travail",()=>{
   expect(generateAppreciation(13,18,8,100,[])).not.toMatch(/exercices corrigés|progresser en évaluation|progresser dans les évaluations/);
   expect(generateAppreciation(13,8,18,100,[])).toContain("Reprendre les activités réalisées");
   expect(generateAppreciation(18,null,8,100,[18])).toContain("Reprendre les notions étudiées pour progresser.");
+});
+
+test("les activités gardent une appréciation adaptée au niveau réel",()=>{
+  expect(generateAppreciation(13,18,8,100,[])).toContain("Excellents résultats dans les activités");
+  expect(generateAppreciation(13,16,10,100,[])).toContain("Très bons résultats dans les activités");
+  expect(generateAppreciation(13,8,18,100,[])).toContain("Des résultats insuffisants dans les activités");
+  expect(generateAppreciation(11,11,11,100,[])).toContain("les activités réalisées");
+  expect(generateAppreciation(17,16,19,100,[])).not.toContain("Reprendre");
+  expect(generateAppreciation(12,null,12,100,[])).not.toContain("activités");
 });

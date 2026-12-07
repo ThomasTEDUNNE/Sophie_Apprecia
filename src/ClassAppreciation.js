@@ -15,7 +15,7 @@ export default function ClassAppreciation({items,rows,ai,onConfigure}){
     if(!ready){onConfigure();return;}
     if(controller.current||!source.trim())return;
     // Les textes libres peuvent contenir des informations que le masquage des noms ne détecte pas.
-    const manual=classSource(items.filter(i=>i.edited&&i.text?.trim()),rows);
+    const manual=classSource(items.filter(i=>(i.edited||i.tags?.length)&&i.text?.trim()),rows);
     if(manual&&!window.confirm("Des appréciations ont été saisies ou modifiées manuellement. Vérifiez que ces textes ne contiennent aucune information personnelle ou confidentielle avant de les transmettre à Gemini, avec l’autorisation de votre établissement.\n\n"+manual+"\n\nContinuer ?"))return;
     const comments=source.split("\n").map(t=>t.trim()).filter(Boolean);
     const abort=new AbortController();controller.current=abort;setBusy(true);setStatus("Génération avec Gemini…");

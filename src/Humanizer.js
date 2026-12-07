@@ -3,16 +3,12 @@ import { createPortal } from "react-dom";
 import { LIMIT, localVariant, humanizeGeneratedTemplate } from "./humanizerService";
 import {DEFAULT_AI,PROVIDERS,chooseRoute,personalBatch,autoConnect} from "./personalAI";
 import "./glass.css";
+import {observations,observationSuffix,composeObservations,stripObservationSuffix,sortObservations} from "./observationComposer";
 
 const modes = [
   { key:"direct", label:"Direct", icon:"flame" },
   { key:"neutre", label:"Équilibré", icon:"scale" },
   { key:"bienveillant", label:"Bienveillant", icon:"heart" }
-];
-const observations = [
-  ["Travail sérieux", "Travail sérieux."], ["Travail irrégulier", "Le travail manque de régularité."],
-  ["Participation active", "Participation active."], ["Autonomie", "Bonne autonomie."],
-  ["Concentration à renforcer", "La concentration reste à renforcer."], ["Progrès observés", "Des progrès sont constatés."], ["Félicitations", "Félicitations !"]
 ];
 export function Icon({name}) {
   const paths = {
@@ -28,7 +24,7 @@ export function Icon({name}) {
 
 const initial = rows => rows.map((r,i)=>({
   id:i, original:r["Appréciation"], text:r["Appréciation"], tone:"neutre",
-  generated:false, copied:null, tags:[], edited:false, source:"original", error:"", variants:null
+  generated:false, copied:null, tags:[], observationSuffix:"", edited:false, source:"original", error:"", variants:null
 }));
 export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigure}) {
   const [items,setItems]=useState(()=>initial(rows));
@@ -58,14 +54,21 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigur
   const providerName=PROVIDERS.find(p=>p.id===ai.provider)?.name||"IA personnelle";
   const hasAttempted=items.some(item=>item.variants!==null);
   const patch=(id,change)=>setItems(prev=>prev.map(i=>i.id===id?{...i,...change}:i));
-  const addLocal=(base,item)=>[base.trim(),...item.tags.map(t=>observations.find(o=>o[0]===t)?.[1]).filter(p=>p&&!base.includes(p))].filter(Boolean).join(" ");
-  function toggleObservation(item,label,phrase){
+  function toggleObservation(item,label){
     const selected=item.tags.includes(label);
-    const tags=selected?item.tags.filter(t=>t!==label):[...item.tags,label];
-    const index=item.text.lastIndexOf(phrase);
-    const text=selected?(index>=0?[item.text.slice(0,index).trimEnd(),item.text.slice(index+phrase.length).trimStart()].filter(Boolean).join(" "):item.text):item.text.includes(phrase)?item.text:[item.text.trim(),phrase].filter(Boolean).join(" ");
-    if(!selected&&text.length>LIMIT){patch(item.id,{error:"Cette précision dépasserait 300 caractères. Raccourcissez le texte avant de l’ajouter."});return;}
-    patch(item.id,{tags,text,error:""});
+    const previous=stripObservationSuffix(item.text,item.observationSuffix);
+    // Si le suffixe a été retouché, conserver le texte intégral et réinitialiser
+    // les sélections plutôt que supprimer une phrase que l'enseignant a modifiée.
+    const tags=sortObservations(selected?item.tags.filter(t=>t!==label):[...item.tags,label]);
+    if(!previous.intact){
+      if(selected){patch(item.id,{tags:[],observationSuffix:"",edited:true,error:"Le texte a été modifié manuellement : les précisions sont conservées dans le texte."});return;}
+      const nextTags=[label],suffix=observationSuffix(item.text,nextTags),text=composeObservations(item.text,nextTags);
+      if(text.length>LIMIT){patch(item.id,{error:"Cette précision dépasserait 300 caractères. Texte précédent conservé."});return;}
+      patch(item.id,{tags:nextTags,text,observationSuffix:suffix,edited:true,error:""});return;
+    }
+    const suffix=observationSuffix(previous.base,tags),text=composeObservations(previous.base,tags);
+    if(text.length>LIMIT){patch(item.id,{error:"Cette précision dépasserait 300 caractères. Raccourcissez le texte avant de l’ajouter."});return;}
+    patch(item.id,{tags,text,observationSuffix:suffix,error:""});
   }
   async function getVariants(item,signal,force=false) {
     // Ne jamais transmettre text, note, tags, nom, moyenne ou objet ligne.
@@ -86,12 +89,13 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigur
     }));
   }
   function applyVariant(item,tone,variant,extra={}){
-    const text=addLocal(variant.text,item);
+    const text=composeObservations(variant.text,item.tags);
+    const suffix=observationSuffix(variant.text,item.tags);
     if(text.length>LIMIT){
       patch(item.id,{...extra,error:"Cette variante avec les précisions dépasse 300 caractères. Texte précédent conservé."});
       return false;
     }
-    patch(item.id,{...extra,text,tone,generated:true,source:variant.source,edited:false});
+    patch(item.id,{...extra,text,observationSuffix:suffix,tone,generated:true,source:variant.source,edited:false});
     return true;
   }
   async function run(targets,useAI=true,collective=false,force=false) {
@@ -231,7 +235,7 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigur
         <div className="copy-line"><textarea aria-label={"Appréciation de "+row.Nom} rows={compact?2:3} value={item.text} disabled={busy||copyBusy} onChange={e=>patch(item.id,{text:e.target.value,edited:true,error:""})}/><button type="button" className={"copy-button "+(done?"success":"")} disabled={busy||copyBusy||!item.text.trim()||item.text.length>LIMIT} onClick={()=>copy(item)}><Icon name={done?"check":"copy"}/><span>{done?"Copiée":status==="changed"?"Recopier vers Pronote":"Copier vers Pronote"}</span></button></div>
         <footer className="student-footer"><small className={item.text.length>LIMIT?"over-limit":""}>{item.text.length}/{LIMIT} caractères · {done?"Copiée":status==="changed"?"À recopier":item.source==="ia"?"Humanisée IA":"SOPHIE Local"}</small>{item.variants&&!allTonesReady(item)&&chooseRoute(ai)!=="local"&&<button type="button" className="retry-ai" disabled={busy||copyBusy} title="Relancer les trois variantes uniquement pour cet élève" aria-label={"Réessayer l’IA pour "+row.Nom} onClick={()=>run([item],true,false,true)}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6m2-12v6h-6"/></svg> Réessayer IA</button>}</footer>
         {item.error&&<p role="status" className="student-notice">{item.error}</p>}
-        <div className="student-details always-visible"><div className="observation-tags" aria-label="Précisions à ajouter à l’appréciation">{observations.map(([label,phrase])=><button key={label} disabled={busy||copyBusy} aria-pressed={item.tags.includes(label)} onClick={()=>toggleObservation(item,label,phrase)}>{item.tags.includes(label)?"✓ ":""}{label}</button>)}</div></div>
+        <div className="student-details always-visible"><div className="observation-tags" aria-label="Précisions à ajouter à l’appréciation">{observations.map(([label])=><button key={label} disabled={busy||copyBusy} aria-pressed={item.tags.includes(label)} onClick={()=>toggleObservation(item,label)}>{item.tags.includes(label)?"✓ ":""}{label}</button>)}</div></div>
       </article>
     })}
     {bulkLoading&&createPortal(<div className="humanize-loading" role="dialog" aria-modal="true" aria-labelledby="humanize-loading-title"><div className="humanize-loading-card"><img className="loading-logo" src={process.env.PUBLIC_URL+"/sophie-logo.svg"} alt="SOPHIE"/><div className="loading-spinner" aria-hidden="true"/><h2 id="humanize-loading-title">Humanisation de la classe</h2><p role="status">{progress.stage}</p><div className="loading-numbers"><strong>{progress.done} / {progress.total}</strong><span>{Math.round(100*progress.done/Math.max(1,progress.total))} %</span></div><div className="progress-track" role="progressbar" aria-label="Traitement de la classe" aria-valuenow={progress.done} aria-valuemax={progress.total}><span style={{width:100*progress.done/Math.max(1,progress.total)+"%"}}/></div><p>{progress.ready} élève(s) avec les trois tons IA disponibles</p><p className="loading-help">Les variantes reçues restent en mémoire. Aucun nom ni prénom n’est transmis.</p><button autoFocus onClick={()=>controller.current?.abort()}>Arrêter le traitement</button></div></div>,document.body)}
