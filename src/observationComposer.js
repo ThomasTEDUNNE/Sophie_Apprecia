@@ -64,14 +64,42 @@ function buildObservationPlan(base,tags,compact=false){
   }
   return {base:original,text,spans};
 }
-export function composeObservationPlan(base,tags){
+// Compacter exclusivement des formulations connues de SOPHIE, jamais un texte libre ou IA.
+function compactGeneratedBase(base){
+  return base.replace(/ en (progression|baisse) depuis la période précédente/g," en $1")
+    .replace(/Bilan à nuancer : des absences aux évaluations\./g,"Bilan à nuancer : absences aux évaluations.")
+    .replace(/Des résultats encore fragiles/g,"Résultats fragiles")
+    .replace(/Des résultats insuffisants/g,"Résultats insuffisants")
+    .replace(/Des résultats satisfaisants/g,"Résultats satisfaisants")
+    .replace(/De très bons résultats/g,"Très bons résultats")
+    .replace(/De bons résultats/g,"Bons résultats")
+    .replace(/Un bilan (satisfaisant|fragile|insuffisant)/g,"Bilan $1")
+    .replace(/Un (excellent|très bon|bon) bilan/g,"Bilan $1")
+    .replace(/Reprendre les notions étudiées pour progresser\./g,"Reprendre les notions étudiées.")
+    .replace(/Reprendre les activités réalisées pour progresser\./g,"Reprendre les activités réalisées.")
+    .replace(/Reprendre les notions et les activités réalisées pour progresser\./g,"Reprendre les notions et les activités.")
+    .replace(/La reprise des notions et des activités aidera à progresser\./g,"Reprendre les notions et les activités.")
+    .replace(/Il faut reprendre les notions et les activités réalisées\./g,"Reprendre les notions et les activités.")
+    .replace(/Il faut reprendre les notions étudiées pour progresser\./g,"Reprendre les notions étudiées.")
+    .replace(/Il faut reprendre les activités réalisées pour progresser\./g,"Reprendre les activités réalisées.")
+    .replace(/Félicitations pour ces résultats, à poursuivre !/g,"Félicitations, à poursuivre !");
+}
+export function composeObservationPlan(base,tags,allowBaseCompaction=false){
   const normal=buildObservationPlan(base,tags);
-  return normal.text.length<=300?normal:buildObservationPlan(base,tags,true);
+  if(normal.text.length<=300)return normal;
+  const compact=buildObservationPlan(base,tags,true);
+  if(compact.text.length<=300||!allowBaseCompaction)return compact;
+  const short=compactGeneratedBase(base);
+  if(short===base)return compact;
+  const shortened=buildObservationPlan(short,tags,true);
+  return {...shortened,base,compacted:true};
 }
 export function composeObservations(base,tags){return composeObservationPlan(base,tags).text;}
 export function restoreObservationBase(text,plan){
-  if(!plan||!plan.spans.length)return {base:text,intact:true};
+  if(!plan)return {base:text,intact:true};
   if(text===plan.text)return {base:plan.base,intact:true};
+  if(plan.compacted)return {base:text,intact:false};
+  if(!plan.spans.length)return {base:text,intact:true};
   // Une retouche du bilan est préservée. Une retouche d'une observation
   // rend sa suppression automatique risquée : conserver alors tout le texte.
   let base=text;

@@ -49,11 +49,11 @@ function selectWritingPlan(p){
     advice="both";
   }else if(p.focus==="evaluation"){
     if(p.a>=14)finding={kind:"pair",first:a.fragment+" dans les activités",second:"les résultats en évaluation "+e.predicate,relation:p.overall<12?"despite":"with"};
-    else finding={kind:"clause",text:"les activités sont mieux réussies que les évaluations",relation:"separate"};
-    advice="notions";
+    else finding={kind:"clause",text:"les résultats dans les activités "+a.predicate+" et restent meilleurs qu’en évaluation",relation:"separate"};
+    advice=p.a<12?"both":"notions";
   }else if(p.focus==="activity"){
     finding=p.e>=14?{kind:"pair",first:e.fragment+" dans les évaluations",second:"les résultats dans les activités "+a.predicate,relation:p.overall<12?"despite":"with"}:{kind:"clause",text:"les résultats dans les activités "+a.predicate,relation:"separate"};
-    advice="activity";
+    advice=p.e<12?"both":"activity";
   }else if(p.weaker){
     const domain=p.weaker==="evaluation"?"évaluations":"activités";
     finding={kind:"clause",text:"les résultats dans les "+domain+" "+(p.weaker==="evaluation"?e:a).predicate,relation:p.overall>=14?"contrast":"separate"};

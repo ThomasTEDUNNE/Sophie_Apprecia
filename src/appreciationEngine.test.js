@@ -68,5 +68,5 @@ test("les activités et les évaluations équilibrées ou contrastées restent v
  expect(generateAppreciation(15,15,15,100,[])).toContain("aussi bien dans les évaluations que dans les activités");
  expect(generateAppreciation(13,18,8,100,[])).toContain("d'excellents résultats dans les activités");
  expect(generateAppreciation(13,18,8,100,[])).toContain("les résultats en évaluation restent insuffisants");
- expect(generateAppreciation(10,4,0,100,[])).toContain("les évaluations et les activités sont en retrait");
+ expect(generateAppreciation(10,4,0,100,[])).toContain("Les évaluations et les activités sont en retrait");
 });

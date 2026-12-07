@@ -25,10 +25,10 @@ test("grille complète par classes d'équivalence textuelles : profils, trois to
  const selections=Array.from({length:128},(_,mask)=>observations.filter((_,i)=>mask&(1<<i)).map(x=>x[0]));
  let logical=0,executed=0;
  for(const [base,count] of unique)for(const tags of selections){
-  const plan=composeObservationPlan(base,tags);logical+=count;executed++;
+  const plan=composeObservationPlan(base,tags,true);logical+=count;executed++;
   const restored=restoreObservationBase(plan.text,plan);
   if(!plan.text.trim()||restored.base!==base||!restored.intact||/  |undefined|null/.test(plan.text))throw Error(JSON.stringify({base,tags,plan}));
-  if(composeObservations(base,[...tags].reverse())!==plan.text)throw Error("Ordre non déterministe");
+  if(composeObservationPlan(base,[...tags].reverse(),true).text!==plan.text)throw Error("Ordre non déterministe");
   // L'interface refuse une composition dépassant 300 caractères sans modifier le texte courant.
  }
  expect(logical).toBe(20736000);
@@ -40,4 +40,16 @@ test("la composition compacte conserve les observations avant un éventuel refus
  const plan=composeObservationPlan(base,["Travail sérieux","Participation active"]);
  expect(plan.text).toContain("Travail sérieux et participation active à souligner.");
  expect(restoreObservationBase(plan.text,plan)).toEqual({base,intact:true});
+});
+
+test("la compaction d'un modèle local est réversible et ne s'applique pas au texte libre",()=>{
+ const base="Des résultats satisfaisants, en progression depuis la période précédente. "+ "A".repeat(145)+". Reprendre les notions étudiées pour progresser.";
+ const tags=["Travail sérieux","Participation active"];
+ const plan=composeObservationPlan(base,tags,true);
+ expect(plan.compacted).toBe(true);
+ expect(plan.text.length).toBeLessThanOrEqual(300);
+ expect(restoreObservationBase(plan.text,plan)).toEqual({base,intact:true});
+ const edited=plan.text.replace("Travail sérieux","Travail remarquable");
+ expect(restoreObservationBase(edited,plan)).toEqual({base:edited,intact:false});
+ expect(composeObservationPlan(base,tags,false).compacted).toBeUndefined();
 });

@@ -63,7 +63,7 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigur
       return;
     }
     const nextTags=previous.intact?tags:[label];
-    const plan=composeObservationPlan(previous.base,nextTags);
+    const plan=composeObservationPlan(previous.base,nextTags,previous.intact&&!item.edited&&item.source!=="ia");
     if(plan.text.length>LIMIT){
       patch(item.id,{error:"Cette précision dépasserait 300 caractères. Texte précédent conservé."});return;
     }
@@ -88,7 +88,7 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigur
     }));
   }
   function applyVariant(item,tone,variant,extra={}){
-    const plan=composeObservationPlan(variant.text,item.tags);
+    const plan=composeObservationPlan(variant.text,item.tags,variant.source==="local");
     const text=plan.text;
     if(text.length>LIMIT){
       patch(item.id,{...extra,error:"Cette variante avec les précisions dépasse 300 caractères. Texte précédent conservé."});
