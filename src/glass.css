@@ -522,7 +522,8 @@ html{scrollbar-gutter:stable}
 .generate-glass.generation-ready{
   border-color:#ffffffef;
   background:linear-gradient(145deg,#ffffffdf,#e0f0e9a6);
-  box-shadow:0 4px 16px #184c401c,inset 0 1px 0 #ffffff;
+  /* Lueur menthe diffuse et stable, uniquement lorsque la génération est prête. */
+  box-shadow:0 0 20px 2px #4fc49c35,0 5px 25px #42ad8730,0 4px 16px #184c401c,inset 0 1px 0 #ffffff;
 }
 .generate-glass.generation-ready .primary{
   position:relative;isolation:isolate;overflow:hidden;
