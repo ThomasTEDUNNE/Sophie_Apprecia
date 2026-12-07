@@ -1,7 +1,8 @@
 import {chooseRoute,rankGemini,personalBatch,autoConnect,DEFAULT_AI} from "./personalAI";
 test("la clé personnelle est prioritaire, sinon le service intégré ou le local",()=>{
   expect(chooseRoute(DEFAULT_AI)).toBe("integrated");
-  expect(chooseRoute({...DEFAULT_AI,key:"test"})).toBe("personal");
+  expect(chooseRoute({...DEFAULT_AI,key:"test"})).toBe("integrated");
+  expect(chooseRoute({...DEFAULT_AI,key:"test",model:"gemini-test"})).toBe("personal");
   expect(chooseRoute({...DEFAULT_AI,integrated:false})).toBe("local");
 });
 test("Gemini préfère Flash-Lite stable et exclut les modèles spécialisés",()=>{

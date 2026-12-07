@@ -16,4 +16,4 @@ export function redactNames(text,rows){
 export function classSource(items,rows){
   return items.map(item=>redactNames(item.text,rows).replace(/\s+/g," ").trim()).filter(Boolean).join("\n");
 }
-export function geminiReady(ai){return ai?.provider==="gemini"&&Boolean(ai.key?.trim());}
+export function geminiReady(ai){return ai?.provider==="gemini"&&Boolean(ai.key?.trim()&&ai.model);}

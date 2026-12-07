@@ -6,5 +6,6 @@ test("la synthèse utilise les textes courants sans les notes ni les identités 
 test("seule une clé Gemini personnelle autorise la génération",()=>{
   expect(geminiReady({provider:"gemini",key:""})).toBe(false);
   expect(geminiReady({provider:"openai",key:"test"})).toBe(false);
-  expect(geminiReady({provider:"gemini",key:"test"})).toBe(true);
+  expect(geminiReady({provider:"gemini",key:"test"})).toBe(false);
+  expect(geminiReady({provider:"gemini",key:"test",model:"gemini-test"})).toBe(true);
 });

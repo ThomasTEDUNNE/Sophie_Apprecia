@@ -456,3 +456,14 @@ html{scrollbar-gutter:stable}
 .ai-example>small,.batch-hint{font-size:.8rem;color:var(--muted)}
 .batch-hint{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .batch-hint button{font-size:.8rem}
+
+/* V2.5.4 — tableau comparatif et validation automatique */
+.ai-comparison{overflow-x:auto;border:1px solid var(--line);border-radius:12px;padding:12px;margin:16px 0;background:#ffffffa8}
+.ai-comparison table{margin:0 0 8px;min-width:340px}
+.ai-comparison caption{text-align:left;font-weight:650;margin-bottom:8px;color:var(--ink)}
+.ai-comparison th{position:static}
+.ai-comparison tbody th{background:transparent!important;font-weight:500}
+.ai-comparison td,.ai-comparison thead th:not(:first-child){text-align:center}
+.ai-comparison .ai-yes,.ai-connection-ok{color:#246e5a;font-weight:650}
+.ai-comparison .ai-no{color:var(--muted)}
+.ai-comparison small{color:var(--muted);font-size:.77rem}

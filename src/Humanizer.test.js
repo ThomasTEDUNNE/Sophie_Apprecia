@@ -148,6 +148,8 @@ test("sans clé personnelle aucun traitement par lots n’est proposé, mais les
   expect(humanizeGeneratedTemplate).toHaveBeenCalledTimes(1);
   expect(host.querySelectorAll("textarea")[1].value).toBe("Des acquis à consolider.");
   expect(buttons().some(b=>b.textContent.includes("Relancer les élèves"))).toBe(false);
+  await act(async()=>root.render(<Humanizer key="no-batch" rows={rows} ai={{...DEFAULT_AI,key:"fictive"}}/>));
+  expect(buttons().some(b=>b.textContent.includes("Humaniser la classe")||b.textContent.includes("Relancer les élèves"))).toBe(false);
   await act(async()=>root.render(<Humanizer key="no-batch" rows={rows} ai={{...DEFAULT_AI,key:"fictive",model:"gemini-test"}}/>));
   expect(buttons().some(b=>b.textContent.includes("Humaniser la classe")||b.textContent.includes("Relancer les élèves"))).toBe(true);
   await act(async()=>root.render(<Humanizer key="no-batch" rows={rows} ai={{...DEFAULT_AI,integrated:false}}/>));

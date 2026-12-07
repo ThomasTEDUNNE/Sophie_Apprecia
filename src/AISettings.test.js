@@ -1,7 +1,8 @@
-import React,{act} from "react";
+import React,{act,useState} from "react";
 import {createRoot} from "react-dom/client";
 import AISettings from "./AISettings";
-import {DEFAULT_AI} from "./personalAI";
+import {DEFAULT_AI,autoConnect} from "./personalAI";
+jest.mock("./personalAI",()=>({...jest.requireActual("./personalAI"),autoConnect:jest.fn()}));
 import {humanizeGeneratedTemplate} from "./humanizerService";
 jest.mock("./humanizerService",()=>({...jest.requireActual("./humanizerService"),humanizeGeneratedTemplate:jest.fn()}));
 test("la configuration est facultative et la démonstration de ton ne contacte aucun service",async()=>{
@@ -16,4 +17,39 @@ test("la configuration est facultative et la démonstration de ton ne contacte a
     expect(example.textContent).not.toBe(initial);
     expect(humanizeGeneratedTemplate).not.toHaveBeenCalled();
   }finally{await act(async()=>root.unmount());host.remove();delete global.IS_REACT_ACT_ENVIRONMENT;}
+});
+test("la clé déclenche une seule vérification automatique et affiche le chargement",async()=>{
+  global.IS_REACT_ACT_ENVIRONMENT=true;
+  jest.useFakeTimers();autoConnect.mockReset();
+  let resolve;
+  autoConnect.mockImplementation(()=>new Promise(r=>{resolve=r;}));
+  const host=document.createElement("div");document.body.appendChild(host);const root=createRoot(host);
+  function Harness(){const [config,setConfig]=useState({...DEFAULT_AI,key:"fictive"});return <AISettings config={config} setConfig={setConfig}/>;}
+  try{
+    await act(async()=>root.render(<Harness/>));
+    expect(autoConnect).not.toHaveBeenCalled();
+    await act(async()=>jest.advanceTimersByTime(900));
+    expect(autoConnect).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    await act(async()=>resolve("gemini-test"));
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(host.querySelector(".ai-connection-ok").textContent).toContain("gemini-test");
+    await act(async()=>jest.advanceTimersByTime(2000));
+    expect(autoConnect).toHaveBeenCalledTimes(1);
+  }finally{await act(async()=>root.unmount());host.remove();jest.useRealTimers();delete global.IS_REACT_ACT_ENVIRONMENT;}
+});
+test("une clé refusée n'active pas l'IA et propose une relance manuelle",async()=>{
+  global.IS_REACT_ACT_ENVIRONMENT=true;
+  jest.useFakeTimers();autoConnect.mockReset();autoConnect.mockRejectedValue(Error("Clé refusée"));
+  const host=document.createElement("div");document.body.appendChild(host);const root=createRoot(host);
+  function Harness(){const [config,setConfig]=useState({...DEFAULT_AI,key:"fictive"});return <AISettings config={config} setConfig={setConfig}/>;}
+  try{
+    await act(async()=>root.render(<Harness/>));
+    await act(async()=>jest.advanceTimersByTime(900));
+    expect(host.querySelector(".ai-connection-ok")).toBeNull();
+    expect(host.textContent).toContain("Clé refusée");
+    expect(host.textContent).toContain("Réessayer la connexion");
+    await act(async()=>jest.advanceTimersByTime(3000));
+    expect(autoConnect).toHaveBeenCalledTimes(1);
+  }finally{await act(async()=>root.unmount());host.remove();jest.useRealTimers();delete global.IS_REACT_ACT_ENVIRONMENT;}
 });

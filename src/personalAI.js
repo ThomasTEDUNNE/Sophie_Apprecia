@@ -6,7 +6,7 @@ export const PROVIDERS = [
 ];
 const endpoints={gemini:"https://generativelanguage.googleapis.com/v1beta",openai:"https://api.openai.com/v1",mistral:"https://api.mistral.ai/v1"};
 export const DEFAULT_AI={provider:"gemini",key:"",model:"",integrated:true,approved:false};
-export function chooseRoute(config){return config.key.trim()?"personal":config.integrated?"integrated":"local";}
+export function chooseRoute(config){return config.key.trim()&&config.model?"personal":config.integrated?"integrated":"local";}
 export function rankGemini(models){
   return models.filter(m=>m.supportedGenerationMethods?.includes("generateContent"))
     .map(m=>m.name?.replace(/^models\//,"")||"")
