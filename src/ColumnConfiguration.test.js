@@ -17,6 +17,7 @@ test("les commandes sont dans leur panneau et le tableau Pronote reste affiché"
     await act(async()=>root.render(<Harness/>));
     const left=host.querySelector(".config-left"),right=host.querySelector(".config-right");
     expect(left.querySelector(".hide-ignored")).not.toBeNull();
+    expect(host.querySelector(".generate-glass").classList.contains("generation-ready")).toBe(true);
     expect(right.querySelector(".first-student-control input").value).toBe("1");
     expect([...right.querySelectorAll("button")].some(b=>b.textContent==="Redétecter les colonnes")).toBe(true);
     expect([...right.querySelectorAll("button")].some(b=>b.textContent==="Masquer"||b.textContent==="Afficher")).toBe(false);

@@ -516,3 +516,21 @@ html{scrollbar-gutter:stable}
 .ai-active-label{display:inline-flex;align-items:center;color:#246e5a;font-size:.78rem;font-weight:650;white-space:nowrap}
 .ai-continue{align-self:flex-start}
 .sophie-main>[hidden]{display:none!important}
+
+/* V2.5.8 : action principale repérable et synthèse compacte. */
+.generate-glass.generation-ready{border-color:#6ab99a;box-shadow:0 0 0 3px #68b49b35,0 6px 20px #184c4020;animation:generate-ready-pulse 1.4s ease-out 2}
+@keyframes generate-ready-pulse{0%,100%{box-shadow:0 0 0 3px #68b49b35,0 6px 20px #184c4020}50%{box-shadow:0 0 0 7px #68b49b50,0 6px 20px #184c4020}}
+@media(prefers-reduced-motion:reduce){.generate-glass.generation-ready{animation:none}}
+.class-appreciation-heading,.class-appreciation-tools,.class-appreciation-footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.class-appreciation-heading{justify-content:space-between;margin-bottom:12px}
+.class-appreciation-heading h2{margin:0}
+.class-appreciation-heading small,.class-appreciation-footer small,.class-privacy-note{color:var(--muted);font-size:.77rem}
+.class-appreciation-tools{margin:12px 0}
+.class-appreciation-tools .filter-group{display:flex;gap:4px}
+.class-appreciation-tools .filter-group button[aria-pressed=true]{background:#d9ebe1;color:#1c5f4b;border-color:#a6cdb9;font-weight:650}
+.class-appreciation-result{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:stretch}
+.class-appreciation-result textarea{min-height:74px}
+.class-appreciation-footer{justify-content:space-between;margin:6px 0 12px}
+.class-appreciation-footer .over-limit{color:#a33c36}
+.class-privacy-note{display:block}
+@media(max-width:700px){.class-appreciation-result{grid-template-columns:minmax(0,1fr)}}

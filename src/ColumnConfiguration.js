@@ -9,6 +9,7 @@ export default function ColumnConfiguration({raw,config,setConfig,startLine,setS
   const [active,setActive]=useState(0),[hideIgnored,setHideIgnored]=useState(false);
   const headerRefs=useRef(new Map()),rowRefs=useRef(new Map()),previewRef=useRef(null);
   const title=i=>raw[0][i]||"Colonne "+(i+1);
+  const generationReady=config.filter(c=>c.role!=="ignore").length>=2&&config.some(c=>c.role==="name")&&config.some(c=>numericRoles.has(c.role));
   const visible=config.map((c,i)=>i).filter(i=>!hideIgnored||config[i].role!=="ignore");
   const patch=(i,p)=>{setConfig(prev=>prev.map((c,j)=>{
     if(j===i){let next={...c,...p};if(p.role&&numericRoles.has(p.role))next=applyColumnDetection(next,raw,j,startLine);return next;}
@@ -23,7 +24,7 @@ export default function ColumnConfiguration({raw,config,setConfig,startLine,setS
   }
   let example=[];try{example=buildRows(raw,config,startLine).slice(0,3);}catch{}
   return <section className="glass-panel config-panel">
-    <div className="config-title"><div><h2>Configuration des colonnes</h2><p>{filename} · {config.length} colonnes</p></div><div className="generate-glass"><button className="primary" onClick={onGenerate}>Générer les appréciations <span aria-hidden="true">→</span></button></div></div>
+    <div className="config-title"><div><h2>Configuration des colonnes</h2><p>{filename} · {config.length} colonnes</p></div><div className={"generate-glass"+(generationReady?" generation-ready":"")}><button className="primary" onClick={onGenerate}>Générer les appréciations <span aria-hidden="true">→</span></button></div></div>
     <div className="config-split"><div className="config-left">
     <div className="config-pane-header"><div className="section-heading config-table-heading"><strong>Colonnes à configurer</strong><small>{visible.length} / {config.length}</small></div><div className="config-pane-tools"><label className="hide-ignored"><input type="checkbox" checked={hideIgnored} onChange={e=>setHideIgnored(e.target.checked)}/> Masquer les ignorées</label></div></div>
     <div className="vertical-config"><table><thead><tr><th scope="col">Colonne</th><th scope="col">Type</th><th scope="col">Sur</th><th scope="col">Coef.</th></tr></thead><tbody>{visible.map(i=>{
