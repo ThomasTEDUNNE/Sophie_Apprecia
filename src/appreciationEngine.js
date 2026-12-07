@@ -78,7 +78,7 @@ const ADVICE={
  both:"Une reprise régulière des notions étudiées et des activités réalisées permettra de renforcer les acquis et de progresser.",
  consolidate:"Il convient de s'appuyer sur les réussites constatées pour consolider les acquis et améliorer les résultats.",
  congratulate:"Ces résultats méritent des félicitations et il faut poursuivre dans cette voie pour maintenir ce très bon niveau.",
- continue:"Il convient de poursuivre dans cette voie tout en consolidant les acquis afin de maintenir ce niveau de réussite.",
+ continue:"Il convient de poursuivre dans cette voie et de consolider les acquis pour maintenir ce niveau de réussite.",
  activityConsolidate:"La reprise régulière des activités réalisées permettra de consolider les acquis et de progresser.",
  notionsConsolidate:"Une reprise régulière des notions étudiées permettra de consolider les acquis et d'améliorer les résultats."
 };
@@ -100,9 +100,9 @@ function writeAppreciation(p){
    // Relier le constat général et le domaine concerné dans la même phrase.
    first+=(plan.finding.relation==="contrast"&&!p.trend?", mais ":" ; ")+plan.finding.text;
  }else if(!p.trend&&p.overall>=12&&p.overall<14){
-   first=first.replace(/^Les résultats sont satisfaisants$/,"Les résultats sont satisfaisants dans l'ensemble")+", mais certains acquis restent à consolider";
+   first+=" dans l’ensemble, même si une marge de progression demeure";
  }else if(!p.trend&&p.overall<12){
-   if(p.overall>=10)first+=" et les acquis doivent être consolidés";
+   if(p.overall>=10)first+=" et demandent encore à être améliorés";
    else first+=" sur cette période";
  }else if(!p.trend&&p.overall>=14&&!first.includes("aussi bien")){
    first+=" sur cette période";

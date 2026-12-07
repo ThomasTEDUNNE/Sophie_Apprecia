@@ -77,3 +77,11 @@ test("phrases rédigées, sans deux-points ni conseil à l'infinitif isolé",()=
  expect(generateAppreciation(13,18,8,100,[])).toMatch(/il faut reprendre (régulièrement )?les notions étudiées/i);
  expect(generateAppreciation(15,15,15,100,[])).toContain("Les résultats sont bons");
 });
+
+test("le cas satisfaisant reste développé en deux phrases sans observation inventée",()=>{
+ const text=generateAppreciation(12,null,12,100,[]);
+ expect(text.length).toBeGreaterThan(170);
+ expect(text.match(/[.!?](?= |$)/g)).toHaveLength(2);
+ expect(text).toContain("marge de progression");
+ expect(text).not.toMatch(/travail sérieux|participation active|manque de travail/);
+});

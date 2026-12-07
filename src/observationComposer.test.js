@@ -29,7 +29,7 @@ test("grille complète par classes d'équivalence textuelles : profils, trois to
   const restored=restoreObservationBase(plan.text,plan);
   if(!plan.text.trim()||restored.base!==base||!restored.intact||/  |undefined|null/.test(plan.text))throw Error(JSON.stringify({base,tags,plan}));
   if(composeObservationPlan(base,[...tags].reverse(),true).text!==plan.text)throw Error("Ordre non déterministe");
-  // L'interface refuse une composition dépassant 500 caractères sans modifier le texte courant.
+  if(plan.text.length>500)throw Error("La grille de modèles locaux doit tenir dans 500 caractères : "+plan.text);
  }
  expect(logical).toBe(20736000);
  expect(executed).toBe(unique.size*128);

@@ -89,6 +89,6 @@ export async function humanizeGeneratedTemplate(template, signal) {
     const value = typeof data[tone] === "string" ? data[tone].trim() : "";
     if (value && value.length <= LIMIT && !/\b(on|vous)\b/i.test(value)) result[tone] = value;
   }
-  if (!Object.keys(result).length) throw new Error("Aucune proposition valide (300 caractères maximum).");
+  if (!Object.keys(result).length) throw new Error("Aucune proposition valide (500 caractères maximum).");
   return result;
 }
