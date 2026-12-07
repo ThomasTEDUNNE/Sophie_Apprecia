@@ -42,7 +42,7 @@ function observationParts(base,tags,compact=false){
 }
 // On ne découpe que les conseils et conclusions clairement identifiés.
 // Une formulation libre ou atypique est conservée intégralement.
-const adviceStart=/^(?:Pour progresser davantage, |Une reprise régulière |Il est nécessaire de |Reprendre |La reprise |Poursuivre |Pour progresser, |Il convient de |Il faut |Il est souhaitable |Ces résultats méritent|Ces résultats sont à saluer|Une dynamique à poursuivre|Félicitations)/;
+const adviceStart=/^(?:Pour progresser davantage, |Une reprise |Une reprise régulière |Il est nécessaire de |Reprendre |La reprise |Poursuivre |Pour progresser, |Il convient de |Il faut |Il est souhaitable |Ces résultats méritent|Ces résultats sont à saluer|Une dynamique à poursuivre|Félicitations)/;
 function buildObservationPlan(base,tags,compact=false){
   const original=String(base||"");
   if(!tags.length)return {base:original,text:original,spans:[]};

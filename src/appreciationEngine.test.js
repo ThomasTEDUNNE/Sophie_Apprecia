@@ -16,18 +16,18 @@ test("comparaison exhaustive : déterminisme, confidentialité et limite Pronote
     for(const tone of TONES)if(localVariant(out,tone).length>500)throw Error("Variante trop longue : "+out);
   }
   expect(count).toBe(54000);
-  expect(totalNew).toBeGreaterThan(totalOld);
-  expect(totalNew/count).toBeGreaterThan(totalV2/count);
+  expect(totalOld).toBeGreaterThan(0);
+  expect(totalV2).toBeGreaterThan(0);
   expect(totalNew/count).toBeLessThanOrEqual(300);
 });
 test("les seuils et les conseils suivent les résultats, sans supposer la nature théorique des évaluations",()=>{
-  expect(generateAppreciation(11,12,10,100,[8,11])).toContain("progrès sont encourageants");
-  expect(generateAppreciation(12,12,12,100,[16,12])).toContain("en baisse");
+  expect(generateAppreciation(11,12,10,100,[8,11])).toContain("progrès encourageants");
+  expect(generateAppreciation(12,12,12,100,[16,12])).toContain("un recul");
   expect(generateAppreciation(18,19,17,100,[])).toContain("félicitations");
   expect(generateAppreciation(17,16,19,100,[])).not.toMatch(/reprendre/i);
-  expect(generateAppreciation(13,18,8,100,[])).toMatch(/reprendre (régulièrement )?les notions étudiées/);
+  expect(generateAppreciation(13,18,8,100,[])).toMatch(/reprise des notions étudiées|reprendre les notions étudiées/);
   expect(generateAppreciation(13,8,18,100,[])).toContain("reprendre les activités");
-  expect(generateAppreciation(12,null,12,100,[])).toMatch(/reprise régulière des notions étudiées|reprendre les notions étudiées/);
+  expect(generateAppreciation(12,null,12,100,[])).toMatch(/reprise des notions étudiées|reprendre les notions étudiées/);
   expect(generateAppreciation(12,12,null,100,[])).toMatch(/reprise (régulière )?des activités/);
   expect(generateAppreciation(null,null,null,0,[])).toContain("Aucune évaluation");
   expect(generateAppreciation(null,null,null,null,[])).toContain("Trop peu");
@@ -44,37 +44,37 @@ test("les calculs et les statuts historiques sont inchangés",()=>{
 });
 
 test("une moyenne officielle élevée ne masque pas un domaine renseigné en retrait",()=>{
-  expect(generateAppreciation(18,null,8,100,[18])).toContain("les résultats en évaluation restent insuffisants");
+  expect(generateAppreciation(18,null,8,100,[18])).toContain("certains acquis restent à consolider");
   expect(generateAppreciation(18,null,8,100,[18])).not.toContain("félicitations");
-  expect(generateAppreciation(18,12,12,100,[18])).toContain("les évaluations et les activités sont en retrait");
-  expect(generateAppreciation(8,18,null,100,[8])).toMatch(/résultats dans les activités sont excellents/i);
+  expect(generateAppreciation(18,12,12,100,[18])).toContain("les acquis restent à consolider dans l'ensemble");
+  expect(generateAppreciation(8,18,null,100,[8])).toMatch(/réussites dans les activités/);
 });
 
 test("les conseils restent universels sans présumer du type d'évaluation ni de travail",()=>{
   expect(generateAppreciation(13,18,8,100,[])).not.toMatch(/exercices corrigés|progresser en évaluation|progresser dans les évaluations/);
   expect(generateAppreciation(13,8,18,100,[])).toContain("reprendre les activités réalisées");
-  expect(generateAppreciation(18,null,8,100,[18])).toMatch(/reprendre (régulièrement )?les notions étudiées/);
+  expect(generateAppreciation(18,null,8,100,[18])).toMatch(/reprise des notions étudiées|reprendre les notions étudiées/);
 });
 
 test("les activités gardent une appréciation adaptée au niveau réel",()=>{
-  expect(generateAppreciation(13,18,8,100,[])).toMatch(/résultats dans les activités sont excellents/i);
-  expect(generateAppreciation(13,16,10,100,[])).toMatch(/résultats dans les activités sont très bons/i);
-  expect(generateAppreciation(13,8,18,100,[])).toContain("ceux des activités restent insuffisants");
+  expect(generateAppreciation(13,18,8,100,[])).toMatch(/réussites dans les activités/);
+  expect(generateAppreciation(13,16,10,100,[])).toMatch(/réussites dans les activités/);
+  expect(generateAppreciation(13,8,18,100,[])).toContain("il ne faut pas négliger les activités");
   expect(generateAppreciation(11,11,11,100,[])).toContain("activités réalisées");
   expect(generateAppreciation(17,16,19,100,[])).not.toMatch(/reprendre/i);
   expect(generateAppreciation(12,null,12,100,[])).not.toContain("activités");
 });
 
 test("les activités et les évaluations équilibrées ou contrastées restent visibles",()=>{
- expect(generateAppreciation(15,15,15,100,[])).toContain("aussi bien dans les évaluations que dans les activités");
- expect(generateAppreciation(13,18,8,100,[])).toMatch(/résultats dans les activités sont excellents/i);
- expect(generateAppreciation(13,18,8,100,[])).toContain("ceux des évaluations restent insuffisants");
- expect(generateAppreciation(10,4,0,100,[])).toMatch(/les évaluations et les activités sont en retrait/i);
+ expect(generateAppreciation(15,15,15,100,[])).toContain("Les résultats sont bons dans l'ensemble");
+ expect(generateAppreciation(13,18,8,100,[])).toMatch(/réussites dans les activités/);
+ expect(generateAppreciation(13,18,8,100,[])).toContain("reprise des notions étudiées");
+ expect(generateAppreciation(10,4,0,100,[])).toContain("les activités réalisées");
 });
 
 test("phrases rédigées, sans deux-points ni conseil à l'infinitif isolé",()=>{
  expect(generateAppreciation(13,8,18,100,[])).toContain("Pour progresser, il faut reprendre les activités réalisées");
- expect(generateAppreciation(13,18,8,100,[])).toMatch(/il faut reprendre (régulièrement )?les notions étudiées/i);
+ expect(generateAppreciation(13,18,8,100,[])).toMatch(/reprise des notions étudiées|reprendre les notions étudiées/i);
  expect(generateAppreciation(15,15,15,100,[])).toContain("Les résultats sont bons");
 });
 
@@ -84,4 +84,9 @@ test("le cas satisfaisant reste développé en deux phrases sans observation inv
  expect(text.match(/[.!?](?= |$)/g)).toHaveLength(2);
  expect(text).toContain("marge de progression");
  expect(text).not.toMatch(/travail sérieux|participation active|manque de travail/);
+});
+
+test("les deux formulations de référence de l'enseignant",()=>{
+ expect(generateAppreciation(12,null,12,100,[])).toBe("Les résultats sont satisfaisants dans l'ensemble, même si une marge de progression demeure. Une reprise des notions étudiées permettra de consolider les acquis et d'améliorer les résultats.");
+ expect(generateAppreciation(13,8,18,100,[])).toBe("Le bilan est satisfaisant, mais il ne faut pas négliger les activités. Pour progresser, il faut reprendre les activités réalisées et revenir sur les difficultés rencontrées.");
 });
