@@ -377,3 +377,35 @@ html{scrollbar-gutter:stable}
   .sophie-shell .sophie-sidebar .nav-item svg,.sophie-shell .sophie-sidebar .nav-privacy svg{width:18px;height:18px;flex-basis:18px}
   .sophie-shell.nav-collapsed .sophie-sidebar .nav-privacy{padding:7px 0}
 }
+
+/* V2.5.2 — mêmes repères verticaux dans les deux états du rail.
+   Seule la largeur de la grille change lors du repli. */
+.sophie-shell,.sophie-shell.config-shell{transition:none}
+.sophie-shell .sophie-sidebar,.sophie-shell.nav-collapsed .sophie-sidebar{
+  padding-block:12px;
+}
+.sophie-shell .sophie-sidebar .nav-brand,.sophie-shell.nav-collapsed .sophie-sidebar .nav-brand{
+  height:82px;min-height:82px;flex-shrink:0;padding:7px 0;gap:5px;
+}
+.sophie-shell .sophie-sidebar .brand-logo,.sophie-shell.nav-collapsed .sophie-sidebar .brand-logo{
+  width:40px;height:40px;border-radius:10px;
+}
+.sophie-shell .sophie-sidebar .brand-subtitle,.sophie-shell.nav-collapsed .sophie-sidebar .brand-subtitle{
+  font-size:.66rem;line-height:1.4;
+}
+.sophie-shell .sophie-sidebar .nav-edge-toggle{top:36px}
+.sophie-shell .sophie-sidebar .nav-item,.sophie-shell.nav-collapsed .sophie-sidebar .nav-item{
+  height:44px;min-height:44px;flex-shrink:0;padding-block:0;
+}
+.sophie-shell .sophie-sidebar .nav-privacy,.sophie-shell.nav-collapsed .sophie-sidebar .nav-privacy{
+  height:54px;min-height:54px;flex-shrink:0;margin-block:12px 0;padding-block:0;
+}
+.sophie-shell .sophie-sidebar .nav-clear,.sophie-shell.nav-collapsed .sophie-sidebar .nav-clear{margin-block:4px 0}
+@media(max-width:760px){
+  .sophie-shell .sophie-sidebar,.sophie-shell.nav-collapsed .sophie-sidebar{padding-block:8px}
+  .sophie-shell .sophie-sidebar .nav-brand,.sophie-shell.nav-collapsed .sophie-sidebar .nav-brand{height:74px;min-height:74px}
+  .sophie-shell .sophie-sidebar .brand-logo,.sophie-shell.nav-collapsed .sophie-sidebar .brand-logo{width:36px;height:36px}
+  .sophie-shell .sophie-sidebar .brand-subtitle,.sophie-shell.nav-collapsed .sophie-sidebar .brand-subtitle{font-size:.59rem}
+  .sophie-shell .sophie-sidebar .nav-edge-toggle{top:28px}
+  .sophie-shell .sophie-sidebar .nav-privacy,.sophie-shell.nav-collapsed .sophie-sidebar .nav-privacy{height:60px;min-height:60px}
+}

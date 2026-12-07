@@ -65,7 +65,7 @@ export default function App(){
   }
   return <div className={"sophie-shell"+(tab==="config"?" config-shell":"")+(collapsed?" nav-collapsed":"")}>
     <aside className="sophie-sidebar glass-panel" aria-label="Navigation SOPHIE">
-      <div className="nav-brand"><div className="brand"><img className="brand-logo" src={process.env.PUBLIC_URL+"/sophie-logo.svg"} alt="SOPHIE"/></div><div className="brand-subtitle">V2.5.1</div></div>
+      <div className="nav-brand"><div className="brand"><img className="brand-logo" src={process.env.PUBLIC_URL+"/sophie-logo.svg"} alt="SOPHIE"/></div><div className="brand-subtitle">V2.5.2</div></div>
       <button className="nav-toggle nav-edge-toggle" type="button" aria-label={collapsed?"Développer le menu":"Réduire le menu"} aria-expanded={!collapsed} title={collapsed?"Développer le menu":"Réduire le menu"} onClick={toggleNav}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={collapsed?"m9 6 6 6-6 6":"m15 6-6 6 6 6"}/></svg></button>
       <nav className="nav-links">{tabs.map(([key,label,icon])=><button key={key} className="nav-item" type="button" title={label} aria-label={label} aria-current={tab===key?"page":undefined} disabled={(key==="config"&&!raw.length)||((key==="humanizer"||key==="general")&&!rows.length)} onClick={()=>go(key)}><NavIcon name={icon}/><span className="nav-label">{label}</span></button>)}</nav>
       <div className="privacy-chip nav-privacy" title="Données de classe en mémoire locale" aria-label="Données de classe en mémoire locale"><NavIcon name="shield"/><span className="nav-label">Données de classe en mémoire locale</span></div>
