@@ -33,14 +33,14 @@ function writeAppreciation(p){
   parts.push(opening+".");
   if(p.focus==="evaluation"){
     parts.push(p.a>=16?"Les activités constituent un point fort.": "Les activités sont mieux réussies que les évaluations.");
-    parts.push("Reprendre le cours et les exercices corrigés pour progresser en évaluation.");
+    parts.push("Reprendre les notions étudiées pour progresser.");
   }else if(p.focus==="activity"){
     parts.push(p.e>=16?"Les évaluations constituent un point fort.":"Les évaluations sont mieux réussies que les activités.");
     parts.push("Reprendre les activités réalisées pour consolider les acquis.");
   }else if(p.weaker){
     const domain=p.weaker==="both"?"Les évaluations et les activités":p.weaker==="evaluation"?"Les évaluations":"Les activités";
     parts.push(domain+" sont en retrait.");
-    parts.push(p.weaker==="activity"?"Reprendre les activités réalisées.":"Revoir le cours et les exercices corrigés.");
+    parts.push(p.weaker==="activity"?"Reprendre les activités réalisées.":"Reprendre les notions étudiées pour progresser.");
   }else if(p.stronger){
     const domain=p.stronger==="both"?"Les évaluations et les activités renseignées":p.stronger==="evaluation"?"Les évaluations renseignées":"Les activités renseignées";
     parts.push(domain+" sont mieux réussies.");
@@ -52,7 +52,7 @@ function writeAppreciation(p){
   }else if(p.single==="activity"){
     parts.push("La reprise des activités réalisées permettra de consolider les acquis.");
   }else{
-    parts.push("Revoir les notions étudiées et refaire les exercices corrigés pour consolider les acquis.");
+    parts.push("Reprendre les notions étudiées pour consolider les acquis.");
   }
   if(p.absent)parts.push("Bilan à nuancer : des évaluations signalées comme absentes.");
   else if(p.limited)parts.push("Bilan à confirmer avec davantage de résultats.");

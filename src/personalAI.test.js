@@ -19,7 +19,8 @@ test("la découverte et le test choisissent le modèle sans transmettre de donn�
     expect(opts.body).toContain("Des résultats satisfaisants.");
     const prompt=JSON.parse(opts.body).contents[0].parts[0].text;
     expect(prompt).toContain("un conseil concret adapté aux résultats");
-    expect(prompt).toContain("refaire les exercices corrigés");
+    expect(prompt).toContain("reprendre les notions étudiées pour progresser");
+    expect(prompt).not.toContain("refaire les exercices corrigés");
     expect(prompt).toContain("N’invente".replace("’","'")+" aucun comportement");
     expect(prompt).toContain("100 à 220 caractères");
     expect(prompt).toContain("maximum absolu 300 caractères");

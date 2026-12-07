@@ -6,9 +6,9 @@ import {Icon} from "./Humanizer";
 
 const examples=[
   {key:"local",label:"SOPHIE",text:"Des résultats satisfaisants. Les acquis restent à consolider.",icon:null},
-  {key:"direct",label:"Direct",text:"Résultats satisfaisants, mais les acquis restent à consolider. Reprendre les notions étudiées et les exercices corrigés.",icon:"flame"},
-  {key:"neutre",label:"Équilibré",text:"Un bilan satisfaisant. La reprise des notions et des exercices corrigés permettra de consolider les acquis.",icon:"scale"},
-  {key:"bienveillant",label:"Bienveillant",text:"Des résultats encourageants ! La reprise régulière des notions et des exercices aidera à consolider les acquis.",icon:"heart"}
+  {key:"direct",label:"Direct",text:"Résultats satisfaisants, mais les acquis restent à consolider. Reprendre les notions étudiées pour progresser.",icon:"flame"},
+  {key:"neutre",label:"Équilibré",text:"Un bilan satisfaisant. La reprise des notions étudiées permettra de consolider les acquis.",icon:"scale"},
+  {key:"bienveillant",label:"Bienveillant",text:"Des résultats encourageants ! La reprise régulière des notions étudiées aidera à consolider les acquis.",icon:"heart"}
 ];
 function AppreciationExample(){
   const [tone,setTone]=useState("local");
