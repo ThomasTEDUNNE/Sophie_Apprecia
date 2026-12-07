@@ -204,20 +204,28 @@ export function composeObservationPlan(base,tags,allowBaseCompaction=false,perio
     const shortQualities=[];
     if(has("Travail sérieux")&&!has("Travail irrégulier"))shortQualities.push("travail sérieux");
     if(has("Participation active"))shortQualities.push("participation active");
-    if(has("Autonomie"))shortQualities.push("bonne autonomie");
+    if(has("Autonomie"))shortQualities.push("autonomie");
     const shortIssues=[];
     if(has("Travail irrégulier"))shortIssues.push(has("Travail sérieux")?"travail sérieux mais irrégulier":"travail irrégulier");
-    if(has("Concentration à renforcer"))shortIssues.push("attention insuffisante");
+    if(has("Concentration à renforcer"))shortIssues.push("attention inégale");
     if(has("Bavardages"))shortIssues.push("bavardages");
     if(has("Comportement à revoir"))shortIssues.push("attitude parfois inadaptée");
     const compact=[];
     if(shortQualities.length)compact.push(cap(list(shortQualities))+".");
     if(shortIssues.length)compact.push(cap(list(shortIssues))+".");
-    if(has("Progrès observés")&&!/progrès|progressé|progression/i.test(original))compact.push("Progrès encourageants.");
+    if(has("Progrès observés")&&!/progrès|progressé|progression/i.test(original))compact.push("Progrès à saluer.");
     if(has("Félicitations")&&!/félicitations/i.test(original))compact.push("Félicitations !");
     const addition=(at===original.length&&original?" ":"")+compact.join(" ")+(at<original.length?" ":"");
     const compactText=original.slice(0,at)+addition+original.slice(at);
-    return {base:original,text:compactText,spans:[addition],warning:warnings.join(" ")};
+    if(compactText.length<=500)return {base:original,text:compactText,spans:[addition],warning:warnings.join(" ")};
+    // Dernier niveau : uniquement des raccourcis rédactionnels connus.
+    const short=compactText.replace(/marquée par une progression encourageante qui aboutit à/g,"avec une progression vers")
+      .replace(/marquée par une progression qui aboutit à/g,"avec une progression vers")
+      .replace(/en cette fin d’année/g,"en fin d’année")
+      .replace(/Les absences aux évaluations nuancent le bilan\./g,"Bilan nuancé par les absences.")
+      .replace(/Il sera nécessaire de reprendre/g,"Il faudra reprendre")
+      .replace(/Des difficultés subsistent dans les évaluations et les activités\./g,"Évaluations et activités restent en retrait.");
+    return {base:original,text:short,spans:[],compacted:true,warning:warnings.join(" ")};
   }
   const finish=plan=>({...plan,warning:warnings.join(" ")});
   const integrated=allowBaseCompaction?integrateLocal(original,selected):null;

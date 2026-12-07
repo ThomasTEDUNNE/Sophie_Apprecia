@@ -10,7 +10,7 @@ export function localVariant(base, tone, period) {
   if(period?.final){
     let finalText=base.trim();
     if(tone==="direct")finalText=finalText.replace(/Il faudra reprendre/g,"Il sera nécessaire de reprendre").replace(/Il faudra poursuivre dans cette voie/g,"Il faudra maintenir cette dynamique");
-    if(tone==="bienveillant")finalText=finalText.replace(/marquée par une progression/g,"marquée par une progression encourageante").replace(/Il faudra poursuivre dans cette voie/g,"Cette dynamique mérite d’être poursuivie").replace(/Il faudra reprendre ([^.]+) l’année prochaine\./g,"Une reprise de $1 l’année prochaine sera utile.").replace(/Une reprise de les /g,"Une reprise des ");
+    if(tone==="bienveillant")finalText=finalText.replace(/marquée par une progression/g,"marquée par une progression encourageante").replace(/Il faudra poursuivre dans cette voie/g,"Cette dynamique mérite d’être poursuivie").replace(/Il faudra reprendre ([^.]+) l’année prochaine\./g,"Une reprise de $1 l’année prochaine sera utile.").replace(/Une reprise de les /g,"Une reprise des ").replace(/notions étudiées et les activités/g,"notions étudiées et des activités");
     return finalText.length<=LIMIT?finalText:base.trim();
   }
   let text = base.trim()

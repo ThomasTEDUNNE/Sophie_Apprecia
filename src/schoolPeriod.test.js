@@ -3,6 +3,7 @@ import {schoolPeriod,inferSchoolMode,safePeriodVariant} from "./schoolPeriod";
 import {generateAppreciation} from "./appreciationEngine";
 import {composeObservationPlan} from "./observationComposer";
 import {classProfile} from "./classAppreciationSource";
+import {localVariant} from "./humanizerService";
 const setup=(headers,rows,settings={mode:"trimester"})=>buildRows([headers,...rows],inferConfig(headers),1,settings);
 test("la période est celle de la classe, même quand un élève n'a pas de moyenne courante",()=>{
   const rows=setup(["Nom","T1","T2","Évaluation"],[["A","16","","12"],["B","12","15","15"],["C","15","",""]]);
@@ -106,4 +107,16 @@ test("les observations cumulées restent sous la limite et ne supposent aucun im
  const plan=composeObservationPlan(base,tags,true,period);
  expect(plan.text.length).toBeLessThanOrEqual(500);
  expect(plan.text).not.toMatch(/gêné le travail/);
+});
+
+test("les trois tonalités de fin d’année et les observations cumulées respectent la limite",()=>{
+ const tags=["Travail sérieux","Travail irrégulier","Participation active","Autonomie","Concentration à renforcer","Bavardages","Comportement à revoir","Progrès observés","Félicitations"];
+ for(const mode of ["trimester","semester"])for(const continues of [false,true])for(const x of [0,8,11,13,15,17,19])for(const a of [0,9,13,18])for(const e of [0,9,13,18])for(const attendance of [50,100]){
+   const current=mode==="semester"?2:3,period={mode,current,final:true,continues};
+   const base=generateAppreciation(x,a,e,attendance,current===3?[12,14,x]:[12,x],{period,noted:2});
+   for(const tone of ["direct","neutre","bienveillant"]){
+     const variant=localVariant(base,tone,period);
+     expect(composeObservationPlan(variant,tags,true,period).text.length).toBeLessThanOrEqual(500);
+   }
+ }
 });
