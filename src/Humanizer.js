@@ -14,7 +14,7 @@ const observations = [
   ["Participation active", "Participation active."], ["Autonomie", "Bonne autonomie."],
   ["Concentration à renforcer", "La concentration reste à renforcer."], ["Progrès observés", "Des progrès sont constatés."], ["Félicitations", "Félicitations !"]
 ];
-function Icon({name}) {
+export function Icon({name}) {
   const paths = {
     flame:<path d="M12 22c5 0 8-3.5 8-8 0-4-3-7-5-9-.1 3-1.6 4-2 4-1-3-2-5-4-7 0 5-5 7-5 12 0 4.5 3 8 8 8Z"/>,
     scale:<><path d="M12 3v18M5 21h14M3 7h18M6 7l-4 8h8L6 7Zm12 0-4 8h8l-4-8Z"/></>,
@@ -30,7 +30,7 @@ const initial = rows => rows.map((r,i)=>({
   id:i, original:r["Appréciation"], text:r["Appréciation"], tone:"neutre",
   generated:false, copied:null, tags:[], edited:false, source:"original", error:"", variants:null
 }));
-export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems}) {
+export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigure}) {
   const [items,setItems]=useState(()=>initial(rows));
   useEffect(()=>{onItems?.(items);},[items,onItems]);
   const [filter,setFilter]=useState("all");
@@ -54,6 +54,7 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems}) {
   const readyCount=items.filter(allTonesReady).length;
   const incomplete=items.filter(item=>!isCopied(item)&&!allTonesReady(item));
   const retryCount=incomplete.filter(item=>item.variants!==null).length;
+  const canBatch=chooseRoute(ai)==="personal";
   const hasAttempted=items.some(item=>item.variants!==null);
   const patch=(id,change)=>setItems(prev=>prev.map(i=>i.id===id?{...i,...change}:i));
   const addLocal=(base,item)=>[base.trim(),...item.tags.map(t=>observations.find(o=>o[0]===t)?.[1]).filter(p=>p&&!base.includes(p))].filter(Boolean).join(" ");
@@ -95,6 +96,8 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems}) {
   async function run(targets,useAI=true,collective=false,force=false) {
     if(pending.current||copyLock.current||!targets.length)return;
     const route=useAI?chooseRoute(ai):"local";
+    // Le Humaniseur partagé ne doit jamais recevoir une opération collective.
+    if(useAI&&route!=="personal"&&(collective||targets.length>1)){setNotice("Configurez une IA personnelle pour traiter la classe par lots.");return;}
     const work=route==="local"||force?targets:targets.filter(item=>!allTonesReady(item));
     if(!work.length){setNotice("Les trois tonalités sont déjà disponibles pour cette sélection.");return;}
     if(work.some(i=>i.edited)&&!window.confirm("Certaines appréciations ont été modifiées manuellement. Remplacer ces textes par les nouvelles formulations ?"))return;
@@ -207,8 +210,8 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems}) {
     <div className="progress-track" role="progressbar" aria-label="Appréciations copiées" aria-valuenow={copiedCount} aria-valuemax={items.length}><span style={{width:100*copiedCount/Math.max(1,items.length)+"%"}}/></div>
     <div className="humanizer-toolbar">
       <div className="action-group">
-        <button className="primary" disabled={busy||copyBusy||!incomplete.length} onClick={()=>run(incomplete,true,true)}><Icon name="sparkle"/> {hasAttempted?"Relancer les élèves incomplets ("+incomplete.length+")":"Humaniser la classe (IA)"}</button>
-        <button disabled={busy||copyBusy||items.every(isCopied)} onClick={()=>run(items.filter(i=>!isCopied(i)),false)}>SOPHIE (Local)</button>
+        {canBatch?<><button className="primary" disabled={busy||copyBusy||!incomplete.length} onClick={()=>run(incomplete,true,true)}><Icon name="sparkle"/> {hasAttempted?"Relancer les élèves incomplets ("+incomplete.length+")":"Humaniser la classe (IA)"}</button>
+        <button disabled={busy||copyBusy||items.every(isCopied)} onClick={()=>run(items.filter(i=>!isCopied(i)),false)}>SOPHIE (Local)</button></>:<div className="batch-hint"><span>Reformulation individuelle disponible. Le traitement par lots nécessite une IA personnelle.</span>{onConfigure&&<button type="button" disabled={busy||copyBusy} onClick={onConfigure}>Configurer une IA (facultatif)</button>}</div>}
         {busy&&<button onClick={()=>controller.current?.abort()}>Arrêter</button>}
       </div>
       <div className="humanizer-filters filter-group" aria-label="Filtrer les élèves">{[["all","Tous"],["todo","À copier"],["done","Copiés"],["retry","IA incomplète"]].map(([key,label])=><button key={key} aria-pressed={filter===key} className={filter===key?"selected":""} onClick={()=>setFilter(key)}>{label}</button>)}</div>

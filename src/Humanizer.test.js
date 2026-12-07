@@ -134,3 +134,22 @@ test("relance collective : seuls les profils incomplets sont envoyés, en lots",
   expect(host.querySelectorAll(".student-card")).toHaveLength(12);
   expect(host.querySelectorAll(".retry-ai")).toHaveLength(0);
 });
+
+test("sans clé personnelle aucun traitement par lots n’est proposé, mais les trois tons restent accessibles individuellement",async()=>{
+  const rows=[{Nom:"FICTIF A","Appréciation":"Résultats satisfaisants."},{Nom:"FICTIF B","Appréciation":"Des acquis à consolider."}];
+  const configure=jest.fn();
+  await act(async()=>root.render(<Humanizer key="no-batch" rows={rows} onConfigure={configure}/>));
+  const buttons=()=>[...host.querySelectorAll(".action-group button")];
+  expect(buttons().some(b=>b.textContent.includes("Humaniser la classe")||b.textContent.includes("Relancer les élèves")||b.textContent.includes("SOPHIE (Local)"))).toBe(false);
+  await click(buttons().find(b=>b.textContent.includes("Configurer une IA")));
+  expect(configure).toHaveBeenCalledTimes(1);
+  expect(humanizeGeneratedTemplate).not.toHaveBeenCalled();
+  await click(host.querySelector('[aria-label="Direct"]'));
+  expect(humanizeGeneratedTemplate).toHaveBeenCalledTimes(1);
+  expect(host.querySelectorAll("textarea")[1].value).toBe("Des acquis à consolider.");
+  expect(buttons().some(b=>b.textContent.includes("Relancer les élèves"))).toBe(false);
+  await act(async()=>root.render(<Humanizer key="no-batch" rows={rows} ai={{...DEFAULT_AI,key:"fictive",model:"gemini-test"}}/>));
+  expect(buttons().some(b=>b.textContent.includes("Humaniser la classe")||b.textContent.includes("Relancer les élèves"))).toBe(true);
+  await act(async()=>root.render(<Humanizer key="no-batch" rows={rows} ai={{...DEFAULT_AI,integrated:false}}/>));
+  expect(buttons().some(b=>b.textContent.includes("Humaniser la classe")||b.textContent.includes("Relancer les élèves"))).toBe(false);
+});
