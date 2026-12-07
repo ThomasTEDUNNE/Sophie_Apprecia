@@ -37,12 +37,13 @@ const ADVICE={
  activity:"Pour progresser, il faut reprendre les activités réalisées et revenir sur les difficultés rencontrées.",
  both:"Une reprise des notions étudiées et des activités réalisées permettra de progresser.",
  consolidate:"Il faut s'appuyer sur ces réussites pour progresser.",
- congratulate:"Il faut poursuivre dans cette voie, ces résultats méritent des félicitations !",
+ congratulate:"Ces résultats méritent des félicitations et il faut poursuivre ainsi !",
+ recover:"Il faut chercher à retrouver le niveau de la période précédente.",
  continue:"Il convient de poursuivre dans cette voie.",
  activityConsolidate:"La reprise des activités réalisées permettra de progresser.",
  notionsConsolidate:"Une reprise des notions étudiées permettra de progresser."
 };
-const SHORT={notions:"Il faut reprendre les notions étudiées pour progresser.",activity:"Pour progresser, il faut reprendre les activités réalisées.",both:"Il faut reprendre les notions étudiées et les activités réalisées.",consolidate:"Il faut s'appuyer sur les réussites pour progresser.",congratulate:"Ces résultats méritent des félicitations !",continue:"Il convient de poursuivre dans cette voie.",activityConsolidate:"La reprise des activités aidera à progresser.",notionsConsolidate:"Il faut reprendre les notions étudiées pour progresser."};
+const SHORT={notions:"Il faut reprendre les notions étudiées pour progresser.",activity:"Pour progresser, il faut reprendre les activités réalisées.",both:"Il faut reprendre les notions étudiées et les activités réalisées.",consolidate:"Il faut s'appuyer sur les réussites pour progresser.",congratulate:"Ces résultats méritent des félicitations !",recover:"Il faut retrouver le niveau précédent.",continue:"Il convient de poursuivre dans cette voie.",activityConsolidate:"La reprise des activités aidera à progresser.",notionsConsolidate:"Il faut reprendre les notions étudiées pour progresser."};
 function selectWritingPlan(p){
  if(p.incomplete)return {opening:p.absent?"Aucune évaluation n'a été réalisée parmi celles dont le statut est renseigné. Le bilan ne pourra être complété qu'avec de nouveaux résultats.":"Trop peu de résultats sont disponibles pour apprécier les acquis. Le bilan devra être confirmé avec davantage de résultats.",advice:null,qualifier:null};
  let opening=OPENINGS[p.level],finding=null,advice=null;
@@ -52,7 +53,7 @@ function selectWritingPlan(p){
  else if(p.weaker){finding=p.weaker==="activity"?"activity":"notions";advice=p.weaker==="activity"?"activity":"notions";}
  else if(p.stronger){finding=p.stronger==="activity"?"activityStrong":p.stronger==="evaluation"?"evaluationStrong":"bothStrong";advice="consolidate";}
  else if(p.overall>=16&&p.trend!=="down"&&!p.absent&&!p.limited)advice="congratulate";
- else if(p.overall>=14&&p.trend!=="down")advice="continue";
+ else if(p.overall>=14)advice=p.trend==="down"?"recover":"continue";
  else if(p.a!==null&&p.a<14&&p.e!==null){if(p.a<10&&p.overall>=10)finding="activity";advice="both";}
  else if(p.single==="activity")advice="activityConsolidate";
  else advice="notionsConsolidate";
@@ -70,7 +71,7 @@ function selectWritingPlan(p){
    if(finding==="both"&&p.overall<12)opening=OPENINGS[p.level];
    else opening+=", "+wording[finding];
  }else if(!p.trend&&p.level==="satisfactory")opening+=", même si une marge de progression demeure";
- else if(!p.trend&&p.level==="fragile")opening+=", mais une amélioration reste possible";
+ else if(!p.trend&&p.level==="fragile")opening+=", mais une amélioration est possible";
  if(p.trend==="up")opening+=finding?" ; les progrès sont encourageants":p.overall<12?", mais les progrès sont encourageants":", en progression par rapport à la période précédente";
  else if(p.trend==="down")opening+=finding?" ; les résultats sont en baisse":", en baisse par rapport à la période précédente";
  const qualifier=p.absent?"les absences aux évaluations invitent à nuancer ce bilan":p.limited?"ce bilan reste à confirmer":null;

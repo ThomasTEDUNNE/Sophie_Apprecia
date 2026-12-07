@@ -90,3 +90,7 @@ test("les deux formulations de référence de l'enseignant",()=>{
  expect(generateAppreciation(12,null,12,100,[])).toBe("Les résultats sont satisfaisants dans l'ensemble, même si une marge de progression demeure. Une reprise des notions étudiées permettra de progresser.");
  expect(generateAppreciation(13,8,18,100,[])).toBe("Le bilan est satisfaisant, mais il ne faut pas négliger les activités. Pour progresser, il faut reprendre les activités réalisées et revenir sur les difficultés rencontrées.");
 });
+
+test("les bons résultats en baisse appellent un retour au niveau précédent sans inventer de difficulté",()=>{
+ expect(generateAppreciation(17,17,17,100,[19,17])).toContain("retrouver le niveau de la période précédente");
+});

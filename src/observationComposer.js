@@ -22,7 +22,7 @@ function observationParts(base,tags,compact=false){
   if(selected.has("Autonomie"))positives.push("une bonne autonomie");
   const cap=s=>s[0].toUpperCase()+s.slice(1);
   const positive=positives.length===1?cap(positives[0])+(positives[0]==="une participation active"?" est appréciée.":" est à souligner."):positives.length>1?cap(positives.slice(0,-1).join(", "))+" et "+positives[positives.length-1]+" sont à souligner.":"";
-  if(selected.has("Concentration à renforcer"))needs.push(needs.length?"Une meilleure concentration contribuerait également aux progrès.":"Une meilleure concentration aiderait à progresser.");
+  if(selected.has("Concentration à renforcer"))needs.push(needs.length?"Il faut également être plus attentif en classe.":"Une meilleure concentration est nécessaire.");
   const talking=selected.has("Bavardages"),behavior=selected.has("Comportement à revoir");
   if(talking&&behavior)needs.push("Il faut limiter les bavardages et adopter une attitude plus adaptée en classe.");
   else if(talking)needs.push("Il faut limiter les bavardages en classe.");
