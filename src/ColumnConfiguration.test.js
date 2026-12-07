@@ -30,7 +30,32 @@ test("les commandes sont dans leur panneau et le tableau Pronote reste affiché"
     expect(right.querySelector(".first-student-control input").value).toBe("2");
     await act(async()=>[...right.querySelectorAll("button")].find(b=>b.textContent==="Redétecter les colonnes").click());
     expect(dirty).toHaveBeenCalledTimes(2);
+    expect(host.querySelector(".generate-glass").classList.contains("generation-cue-0")).toBe(true);
     await act(async()=>host.querySelector(".generate-glass button").click());
     expect(generate).toHaveBeenCalledTimes(1);
+  }finally{await act(async()=>root.unmount());host.remove();delete global.IS_REACT_ACT_ENVIRONMENT;}
+});
+test("le halo apparaît dès deux colonnes utiles et se relance quand une colonne déjà configurée change",async()=>{
+  global.IS_REACT_ACT_ENVIRONMENT=true;
+  const host=document.createElement("div");document.body.appendChild(host);const root=createRoot(host);
+  const raw=[["Nom","Devoir A","Devoir B"],["Élève fictif","12","14"]];
+  function Harness(){
+    const [config,setConfig]=useState(()=>inferConfig(raw[0]).map((c,i)=>({...c,role:i===0?"name":"ignore"})));
+    return <ColumnConfiguration raw={raw} config={config} setConfig={setConfig} startLine={1} setStartLine={()=>{}} onDirty={()=>{}} filename="test.csv" onGenerate={()=>{}}/>;
+  }
+  const cue=()=>host.querySelector(".generate-glass");
+  async function change(column,role){const select=host.querySelector('[aria-label="Type colonne '+column+'"]');await act(async()=>{select.value=role;select.dispatchEvent(new Event("change",{bubbles:true}));});}
+  try{
+    await act(async()=>root.render(<Harness/>));
+    expect(cue().classList.contains("generation-ready")).toBe(false);
+    await change(2,"eval");
+    expect(cue().classList.contains("generation-ready")).toBe(true);
+    expect(cue().classList.contains("generation-cue-1")).toBe(true);
+    await change(3,"activity");
+    expect(cue().classList.contains("generation-cue-0")).toBe(true);
+    await change(2,"activity");
+    expect(cue().classList.contains("generation-cue-1")).toBe(true);
+    await change(2,"ignore");await change(3,"ignore");
+    expect(cue().classList.contains("generation-ready")).toBe(false);
   }finally{await act(async()=>root.unmount());host.remove();delete global.IS_REACT_ACT_ENVIRONMENT;}
 });

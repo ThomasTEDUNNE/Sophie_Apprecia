@@ -518,9 +518,14 @@ html{scrollbar-gutter:stable}
 .sophie-main>[hidden]{display:none!important}
 
 /* V2.5.8 : action principale repérable et synthèse compacte. */
-.generate-glass.generation-ready{border-color:#6ab99a;box-shadow:0 0 0 3px #68b49b35,0 6px 20px #184c4020;animation:generate-ready-pulse 1.4s ease-out 2}
-@keyframes generate-ready-pulse{0%,100%{box-shadow:0 0 0 3px #68b49b35,0 6px 20px #184c4020}50%{box-shadow:0 0 0 7px #68b49b50,0 6px 20px #184c4020}}
-@media(prefers-reduced-motion:reduce){.generate-glass.generation-ready{animation:none}}
+/* V2.5.9 : halo permanent, animation relancée à chaque réglage utile. */
+.generate-glass.generation-ready{border-color:#13976c;background:#e1f6e8;box-shadow:0 0 0 3px #159b6b85,0 4px 18px #13875c40}
+.generate-glass.generation-ready .primary{background:#087d52;border-color:#087d52}
+.generate-glass.generation-ready.generation-cue-0{animation:generate-ready-pulse-a 1.25s ease-in-out 4}
+.generate-glass.generation-ready.generation-cue-1{animation:generate-ready-pulse-b 1.25s ease-in-out 4}
+@keyframes generate-ready-pulse-a{0%,100%{box-shadow:0 0 0 3px #159b6b85,0 4px 18px #13875c40}50%{box-shadow:0 0 0 8px #159b6b90,0 0 22px 6px #16ad6965}}
+@keyframes generate-ready-pulse-b{0%,100%{box-shadow:0 0 0 3px #159b6b85,0 4px 18px #13875c40}50%{box-shadow:0 0 0 8px #159b6b90,0 0 22px 6px #16ad6965}}
+@media(prefers-reduced-motion:reduce){.generate-glass.generation-ready.generation-cue-0,.generate-glass.generation-ready.generation-cue-1{animation:none}}
 .class-appreciation-heading,.class-appreciation-tools,.class-appreciation-footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .class-appreciation-heading{justify-content:space-between;margin-bottom:12px}
 .class-appreciation-heading h2{margin:0}
@@ -534,3 +539,7 @@ html{scrollbar-gutter:stable}
 .class-appreciation-footer .over-limit{color:#a33c36}
 .class-privacy-note{display:block}
 @media(max-width:700px){.class-appreciation-result{grid-template-columns:minmax(0,1fr)}}
+
+/* V2.5.9 : même largeur de travail que les autres onglets. */
+.sophie-main>.class-appreciation-workspace,.sophie-main>.class-appreciation-workspace>.class-appreciation{display:block;width:100%;max-width:none;min-width:0;margin:0;justify-self:stretch}
+.class-appreciation .class-appreciation-result,.class-appreciation .class-appreciation-result textarea{width:100%;min-width:0;max-width:none}

@@ -7,16 +7,17 @@ export const numericRoles=new Set(["t1","t2","t3","eval","activity"]);
 const graded=r=>["eval","activity"].includes(r);
 export default function ColumnConfiguration({raw,config,setConfig,startLine,setStartLine,onDirty,filename,onGenerate}){
   const [active,setActive]=useState(0),[hideIgnored,setHideIgnored]=useState(false);
+  const [generationCue,setGenerationCue]=useState(0);
   const headerRefs=useRef(new Map()),rowRefs=useRef(new Map()),previewRef=useRef(null);
   const title=i=>raw[0][i]||"Colonne "+(i+1);
   const generationReady=config.filter(c=>c.role!=="ignore").length>=2&&config.some(c=>c.role==="name")&&config.some(c=>numericRoles.has(c.role));
   const visible=config.map((c,i)=>i).filter(i=>!hideIgnored||config[i].role!=="ignore");
-  const patch=(i,p)=>{setConfig(prev=>prev.map((c,j)=>{
+  const patch=(i,p)=>{setGenerationCue(n=>n+1);setConfig(prev=>prev.map((c,j)=>{
     if(j===i){let next={...c,...p};if(p.role&&numericRoles.has(p.role))next=applyColumnDetection(next,raw,j,startLine);return next;}
     return p.role&&uniqueRoles.has(p.role)&&c.role===p.role?{...c,role:"ignore"}:c;
   }));onDirty();};
-  function setFirst(value){const n=Math.max(1,Math.min(raw.length-1,Number(value)||1));setStartLine(n);setConfig(prev=>prev.map((c,i)=>applyColumnDetection(c,raw,i,n)));onDirty();}
-  function resetDetection(){setConfig(inferConfig(raw[0]).map((c,i)=>applyColumnDetection(i===0?{...c,role:"name"}:c.role==="name"?{...c,role:"ignore"}:c,raw,i,startLine)));onDirty();}
+  function setFirst(value){setGenerationCue(v=>v+1);const n=Math.max(1,Math.min(raw.length-1,Number(value)||1));setStartLine(n);setConfig(prev=>prev.map((c,i)=>applyColumnDetection(c,raw,i,n)));onDirty();}
+  function resetDetection(){setGenerationCue(n=>n+1);setConfig(inferConfig(raw[0]).map((c,i)=>applyColumnDetection(i===0?{...c,role:"name"}:c.role==="name"?{...c,role:"ignore"}:c,raw,i,startLine)));onDirty();}
   function focusColumn(i,fromPreview){
     setActive(i);
     if(fromPreview){setHideIgnored(false);requestAnimationFrame(()=>rowRefs.current.get(i)?.scrollIntoView({block:"nearest",behavior:"smooth"}));}
@@ -24,7 +25,7 @@ export default function ColumnConfiguration({raw,config,setConfig,startLine,setS
   }
   let example=[];try{example=buildRows(raw,config,startLine).slice(0,3);}catch{}
   return <section className="glass-panel config-panel">
-    <div className="config-title"><div><h2>Configuration des colonnes</h2><p>{filename} · {config.length} colonnes</p></div><div className={"generate-glass"+(generationReady?" generation-ready":"")}><button className="primary" onClick={onGenerate}>Générer les appréciations <span aria-hidden="true">→</span></button></div></div>
+    <div className="config-title"><div><h2>Configuration des colonnes</h2><p>{filename} · {config.length} colonnes</p></div><div className={"generate-glass"+(generationReady?" generation-ready generation-cue-"+(generationCue%2):"")}><button className="primary" onClick={onGenerate}>Générer les appréciations <span aria-hidden="true">→</span></button></div></div>
     <div className="config-split"><div className="config-left">
     <div className="config-pane-header"><div className="section-heading config-table-heading"><strong>Colonnes à configurer</strong><small>{visible.length} / {config.length}</small></div><div className="config-pane-tools"><label className="hide-ignored"><input type="checkbox" checked={hideIgnored} onChange={e=>setHideIgnored(e.target.checked)}/> Masquer les ignorées</label></div></div>
     <div className="vertical-config"><table><thead><tr><th scope="col">Colonne</th><th scope="col">Type</th><th scope="col">Sur</th><th scope="col">Coef.</th></tr></thead><tbody>{visible.map(i=>{
