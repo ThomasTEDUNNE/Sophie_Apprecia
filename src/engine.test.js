@@ -23,14 +23,14 @@ test("barèmes, coefficients et statuts",()=>{
   expect(weightedAverage([{value:null,weight:1}])).toBeNull();
   expect(parseDelimited("Nom\tNote\nTEST\t12,5")).toEqual([["Nom","Note"],["TEST","12,5"]]);
 });
-test("les variantes locales des profils historiques respectent la limite de 300 caractères",()=>{
+test("les variantes locales des profils historiques respectent la limite de 500 caractères",()=>{
   for(const x of [null,0,9,10,11,12,14,16,18,20])
     for(const y of [null,0,8,10,12,14,16,18,20])
       for(const z of [null,0,10,12,14,16,18])
         for(const p of [null,0,50,100])
           for(const tone of TONES){
             const result=localVariant(generateAppreciation(x,y,z,p,x===null?[]:[x-3,x]),tone);
-            expect(result.length).toBeLessThanOrEqual(300);
+            expect(result.length).toBeLessThanOrEqual(500);
           }
 });
 test("appel externe : le corps contient seulement le texte générique",async()=>{

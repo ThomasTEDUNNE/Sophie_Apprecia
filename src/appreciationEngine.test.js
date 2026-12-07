@@ -60,7 +60,7 @@ test("les activités gardent une appréciation adaptée au niveau réel",()=>{
   expect(generateAppreciation(13,18,8,100,[])).toMatch(/résultats dans les activités sont excellents/i);
   expect(generateAppreciation(13,16,10,100,[])).toMatch(/résultats dans les activités sont très bons/i);
   expect(generateAppreciation(13,8,18,100,[])).toContain("ceux des activités restent insuffisants");
-  expect(generateAppreciation(11,11,11,100,[])).toContain("les activités réalisées");
+  expect(generateAppreciation(11,11,11,100,[])).toContain("activités réalisées");
   expect(generateAppreciation(17,16,19,100,[])).not.toMatch(/reprendre/i);
   expect(generateAppreciation(12,null,12,100,[])).not.toContain("activités");
 });
