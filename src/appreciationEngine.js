@@ -39,8 +39,8 @@ function selectWritingPlan(p){
   let opening=band(p.overall).label;
   const singleEqual=p.single&&Math.abs(p.overall-(p.single==="evaluation"?p.e:p.a))<.01;
   if(singleEqual)opening+=p.single==="evaluation"?" dans les évaluations":" dans les activités";
-  if(p.trend==="up")opening=p.overall<12?"Des progrès encourageants malgré "+lower(opening):opening+", en progression par rapport à la période précédente";
-  else if(p.trend==="down")opening+=", en baisse par rapport à la période précédente";
+  if(p.trend==="up")opening=p.overall<12?"Des progrès encourageants malgré "+lower(opening):opening+", en progression depuis la période précédente";
+  else if(p.trend==="down")opening+=", en baisse depuis la période précédente";
   let finding=null,advice=null;
   const a=band(p.a),e=band(p.e);
   // Un domaine en retrait doit rester explicite, même si la moyenne officielle est élevée.
@@ -48,11 +48,11 @@ function selectWritingPlan(p){
     finding={kind:"clause",text:"les évaluations et les activités sont en retrait",relation:p.overall>=14?"contrast":"separate"};
     advice="both";
   }else if(p.focus==="evaluation"){
-    if(p.a>=14)finding={kind:"pair",first:a.fragment+" dans les activités",second:"les résultats dans les évaluations "+e.predicate,relation:p.overall<12?"despite":"with"};
-    else finding={kind:"clause",text:"les résultats dans les activités "+a.predicate+" et ceux des évaluations sont encore plus faibles",relation:"separate"};
+    if(p.a>=14)finding={kind:"pair",first:a.fragment+" dans les activités",second:"les résultats en évaluation "+e.predicate,relation:p.overall<12?"despite":"with"};
+    else finding={kind:"clause",text:"les activités sont mieux réussies que les évaluations",relation:"separate"};
     advice="notions";
   }else if(p.focus==="activity"){
-    finding=p.e>=14?{kind:"pair",first:e.fragment+" dans les évaluations",second:"les résultats dans les activités "+a.predicate,relation:p.overall<12?"despite":"with"}:{kind:"clause",text:"les résultats dans les activités "+a.predicate+" et sont en retrait par rapport aux évaluations",relation:"separate"};
+    finding=p.e>=14?{kind:"pair",first:e.fragment+" dans les évaluations",second:"les résultats dans les activités "+a.predicate,relation:p.overall<12?"despite":"with"}:{kind:"clause",text:"les résultats dans les activités "+a.predicate,relation:"separate"};
     advice="activity";
   }else if(p.weaker){
     const domain=p.weaker==="evaluation"?"évaluations":"activités";
@@ -73,21 +73,21 @@ function selectWritingPlan(p){
   else advice="notionsConsolidate";
   // Quand les deux domaines sont du même niveau, une formulation commune
   // rend les activités visibles sans répéter la moyenne générale.
-  if(!finding&&a&&e&&a.min===e.min&&a.min===band(p.overall).min&&!p.trend){
+  if(!finding&&a&&e&&a.min===e.min&&a.min===band(p.overall).min&&!p.trend&&p.overall>=14){
     opening+=", aussi bien dans les évaluations que dans les activités";
   }else if(!finding&&a&&e&&p.overall>=14&&p.a>=14&&p.e>=14&&Math.abs(p.a-p.e)>=3){
     finding={kind:"nominal",text:(p.a>p.e?a.fragment+" dans les activités":e.fragment+" dans les évaluations"),relation:"with"};
   }
-  return {opening:opening+".",finding,advice,qualifier:p.absent?"Bilan à nuancer : des évaluations signalées comme absentes.":p.limited?"Bilan à confirmer avec davantage de résultats.":null,trend:p.trend};
+  return {opening:opening+".",finding,advice,qualifier:p.absent?"Bilan à nuancer : des absences aux évaluations.":p.limited?"Bilan à confirmer.":null,trend:p.trend};
 }
 const ADVICE={
   notions:"Reprendre les notions étudiées pour progresser.",
   activity:"Reprendre les activités réalisées pour progresser.",
-  both:"Reprendre les notions étudiées et les activités réalisées pour progresser.",
+  both:"Reprendre les notions et les activités réalisées pour progresser.",
   consolidate:"Poursuivre la consolidation des acquis.",
   congratulate:"Félicitations pour ces résultats, à poursuivre !",
   continue:"Il convient de poursuivre dans cette voie.",
-  activityConsolidate:"La reprise des activités réalisées permettra de consolider les acquis.",
+  activityConsolidate:"La reprise des activités aidera à consolider les acquis.",
   notionsConsolidate:"Reprendre les notions étudiées pour consolider les acquis."
 };
 function renderFinding(opening,finding,trend){
@@ -118,7 +118,7 @@ function writeAppreciation(p){
   let text=parts.join(" ");
   if(text.length>300){
     // Le constat et le conseil ne sont jamais tronqués ; raccourcir seulement les formules de liaison.
-    text=text.replace(/ par rapport à la période précédente/g,"").replace(/Bilan à nuancer : des évaluations signalées comme absentes\./g,"Bilan à nuancer : évaluations non réalisées.").replace(/Reprendre les notions étudiées et les activités réalisées pour progresser\./g,"Reprendre les notions et les activités pour progresser.");
+    text=text.replace(/ depuis la période précédente/g,"").replace(/Bilan à nuancer : des absences aux évaluations\./g,"Bilan à nuancer : évaluations non réalisées.").replace(/Reprendre les notions et les activités réalisées pour progresser\./g,"Reprendre les notions et les activités pour progresser.");
   }
   return text;
 }
