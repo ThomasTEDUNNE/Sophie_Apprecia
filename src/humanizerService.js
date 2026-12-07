@@ -51,6 +51,8 @@ export function localVariant(base, tone) {
   // Les nouveaux textes restent utilisables sans service externe, avec des nuances sobres.
   if(tone==="direct")text=text.replace(/Il convient de poursuivre dans cette voie\./g,"Poursuivre dans cette voie.").replace(/La reprise des activités réalisées permettra de consolider les acquis\./g,"Reprendre les activités réalisées pour consolider les acquis.").replace(/Des progrès encourageants malgré/g,"En progression malgré");
   if(tone==="bienveillant")text=text.replace(/Il convient de poursuivre dans cette voie\./g,"Une dynamique à poursuivre !").replace(/Reprendre les notions étudiées pour consolider les acquis\./g,"La reprise des notions étudiées aidera à consolider les acquis.").replace(/Reprendre les notions étudiées pour progresser\./g,"La reprise des notions étudiées aidera à progresser.");
+  if(tone==="direct")text=text.replace(/Reprendre les notions étudiées pour progresser\./g,"Il faut reprendre les notions étudiées pour progresser.").replace(/Reprendre les activités réalisées pour progresser\./g,"Il faut reprendre les activités réalisées pour progresser.").replace(/Reprendre les notions étudiées et les activités réalisées pour progresser\./g,"Il faut reprendre les notions étudiées et les activités réalisées.");
+  if(tone==="bienveillant")text=text.replace(/Reprendre les activités réalisées pour progresser\./g,"La reprise des activités réalisées aidera à progresser.").replace(/Reprendre les notions étudiées et les activités réalisées pour progresser\./g,"La reprise des notions et des activités aidera à progresser.");
   return text.length<=LIMIT?text:base.trim();
 }
 

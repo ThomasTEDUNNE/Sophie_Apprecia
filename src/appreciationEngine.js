@@ -21,52 +21,93 @@ function analyzeAppreciation(moyenne,activity,evaluation,attendance,periods=[],c
   const limited=known.length===0&&context.noted===1;
   return {overall,e,a,trend,level,absent,incomplete,focus,single,limited,weaker,stronger};
 }
-function writeAppreciation(p){
-  const labels={excellent:"Excellents résultats",veryGood:"De très bons résultats",good:"De bons résultats",satisfactory:"Des résultats satisfaisants",fragile:"Des résultats encore fragiles",insufficient:"Des résultats insuffisants",difficult:"Des difficultés importantes"};
-  if(p.incomplete)return p.absent?"Aucune évaluation réalisée parmi celles dont le statut est renseigné. Le bilan reste incomplet.":"Trop peu de résultats disponibles pour établir un bilan.";
-  let opening=labels[p.level]||"Trop peu de résultats disponibles";
-  const parts=[];
-  // Qualifier les activités à partir de leur niveau réel, sans supposer la nature du travail.
-  const activityFinding=p.a===null?null:p.a>=18?"Excellents résultats dans les activités":p.a>=16?"Très bons résultats dans les activités":p.a>=14?"De bons résultats dans les activités":p.a>=12?"Des résultats satisfaisants dans les activités":p.a>=10?"Des résultats fragiles dans les activités":p.a>=8?"Des résultats insuffisants dans les activités":"Des difficultés importantes dans les activités";
-  if(p.trend==="up"){
-    opening=p.overall<12?"Des progrès encourageants malgré "+opening.charAt(0).toLowerCase()+opening.slice(1):opening+", en progression par rapport à la période précédente";
-  }else if(p.trend==="down")opening+=", en baisse par rapport à la période précédente";
-  else if(p.single&&p.overall!==null&&Math.abs(p.overall-(p.single==="evaluation"?p.e:p.a))<.01&&p.level!=="difficult")opening+=p.single==="evaluation"?" dans les évaluations":" dans les activités";
-  parts.push(opening+".");
-  if(p.focus==="evaluation"){
-    parts.push(p.a>=14?activityFinding+".":"Les activités sont mieux réussies, mais les acquis restent à consolider.");
-    parts.push("Reprendre les notions étudiées pour progresser.");
+// Grammaire fermée : les fragments nominaux et les propositions sont distincts.
+const LEVELS=[
+  {min:18,label:"Excellents résultats",fragment:"d'excellents résultats",predicate:"sont excellents"},
+  {min:16,label:"De très bons résultats",fragment:"de très bons résultats",predicate:"sont très bons"},
+  {min:14,label:"De bons résultats",fragment:"de bons résultats",predicate:"sont bons"},
+  {min:12,label:"Des résultats satisfaisants",fragment:"des résultats satisfaisants",predicate:"sont satisfaisants"},
+  {min:10,label:"Des résultats encore fragiles",fragment:"des résultats fragiles",predicate:"restent fragiles"},
+  {min:8,label:"Des résultats insuffisants",fragment:"des résultats insuffisants",predicate:"restent insuffisants"},
+  {min:0,label:"Des difficultés importantes",fragment:"des difficultés importantes",predicate:"restent très insuffisants"}
+];
+const band=n=>n===null?null:LEVELS.find(x=>n>=x.min);
+const lower=s=>s[0].toLowerCase()+s.slice(1);
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+function selectWritingPlan(p){
+  if(p.incomplete)return {opening:p.absent?"Aucune évaluation réalisée parmi celles dont le statut est renseigné. Le bilan reste incomplet.":"Trop peu de résultats disponibles pour établir un bilan.",finding:null,advice:null,qualifier:null};
+  let opening=band(p.overall).label;
+  const singleEqual=p.single&&Math.abs(p.overall-(p.single==="evaluation"?p.e:p.a))<.01;
+  if(singleEqual)opening+=p.single==="evaluation"?" dans les évaluations":" dans les activités";
+  if(p.trend==="up")opening=p.overall<12?"Des progrès encourageants malgré "+lower(opening):opening+", en progression par rapport à la période précédente";
+  else if(p.trend==="down")opening+=", en baisse par rapport à la période précédente";
+  let finding=null,advice=null;
+  const a=band(p.a),e=band(p.e);
+  // Un domaine en retrait doit rester explicite, même si la moyenne officielle est élevée.
+  if(p.weaker==="both"){
+    finding={kind:"clause",text:"les évaluations et les activités sont en retrait",relation:"contrast"};
+    advice="both";
+  }else if(p.focus==="evaluation"){
+    if(p.a>=14)finding={kind:"nominal",text:a.fragment+" dans les activités",relation:p.overall<12?"despite":"with"};
+    else finding={kind:"clause",text:"les activités sont mieux réussies que les évaluations"+(p.a<12?", mais restent fragiles":""),relation:"separate"};
+    advice="notions";
   }else if(p.focus==="activity"){
-    parts.push(p.a<12?activityFinding+".": "Les activités restent en retrait.");
-    parts.push("Reprendre les activités réalisées pour consolider les acquis.");
+    finding={kind:"clause",text:"les résultats dans les activités "+a.predicate,relation:p.overall>=12&&p.a<12?"contrast":"separate"};
+    advice="activity";
   }else if(p.weaker){
-    const domain=p.weaker==="both"?"Les évaluations et les activités":p.weaker==="evaluation"?"Les évaluations":"Les activités";
-    parts.push(domain+" sont en retrait.");
-    parts.push(p.weaker==="activity"?"Reprendre les activités réalisées pour progresser.":p.weaker==="both"?"Reprendre les notions étudiées et les activités réalisées.":"Reprendre les notions étudiées pour progresser.");
+    const domain=p.weaker==="evaluation"?"évaluations":"activités";
+    finding={kind:"clause",text:"les résultats dans les "+domain+" "+(p.weaker==="evaluation"?e:a).predicate,relation:"contrast"};
+    advice=p.weaker==="activity"?"activity":"notions";
   }else if(p.stronger){
-    const domain=p.stronger==="both"?"Les évaluations et les activités renseignées":p.stronger==="evaluation"?"Les évaluations renseignées":"Les activités renseignées";
-    parts.push(p.stronger==="activity"?activityFinding+".":domain+" sont mieux réussies.");
-    parts.push("Poursuivre la consolidation des acquis.");
+    const domain=p.stronger==="both"?"les évaluations et les activités":p.stronger==="evaluation"?"les évaluations":"les activités";
+    finding=p.stronger==="both"?{kind:"clause",text:"les évaluations et les activités renseignées sont mieux réussies",relation:"separate"}:{kind:"nominal",text:(p.stronger==="activity"?a:e).fragment+" dans "+domain,relation:p.overall<12?"despite":"with"};
+    advice="consolidate";
   }else if(p.overall>=16&&p.trend!=="down"&&!p.absent&&!p.limited){
-    parts.push("Félicitations pour ces résultats, à poursuivre !");
+    advice="congratulate";
   }else if(p.overall>=14&&p.trend!=="down"){
-    parts.push("Il convient de poursuivre dans cette voie.");
+    advice="continue";
   }else if(p.a!==null&&p.a<14&&p.e!==null){
-    // Même sans écart significatif, ne pas effacer le constat sur les activités.
-    if(p.a<10&&p.overall>=10)parts.push(activityFinding+".");
-    parts.push("Reprendre les notions étudiées et les activités réalisées pour progresser.");
-  }else if(p.single==="activity"){
-    parts.push("La reprise des activités réalisées permettra de consolider les acquis.");
-  }else{
-    parts.push("Reprendre les notions étudiées pour consolider les acquis.");
+    if(p.a<10&&p.overall>=10)finding={kind:"clause",text:"les résultats dans les activités "+a.predicate,relation:"contrast"};
+    advice="both";
+  }else if(p.single==="activity")advice="activityConsolidate";
+  else advice="notionsConsolidate";
+  return {opening:opening+".",finding,advice,qualifier:p.absent?"Bilan à nuancer : des évaluations signalées comme absentes.":p.limited?"Bilan à confirmer avec davantage de résultats.":null,trend:p.trend};
+}
+const ADVICE={
+  notions:"Reprendre les notions étudiées pour progresser.",
+  activity:"Reprendre les activités réalisées pour progresser.",
+  both:"Reprendre les notions étudiées et les activités réalisées pour progresser.",
+  consolidate:"Poursuivre la consolidation des acquis.",
+  congratulate:"Félicitations pour ces résultats, à poursuivre !",
+  continue:"Il convient de poursuivre dans cette voie.",
+  activityConsolidate:"La reprise des activités réalisées permettra de consolider les acquis.",
+  notionsConsolidate:"Reprendre les notions étudiées pour consolider les acquis."
+};
+function renderFinding(opening,finding,trend){
+  if(!finding)return opening;
+  const head=opening.replace(/\.$/,"");
+  // Une ouverture déjà enrichie d'une évolution ne reçoit pas une seconde proposition longue.
+  if(finding.kind==="nominal"){
+    if(!trend&&finding.relation==="with")return head+", avec "+finding.text+".";
+    if(!trend&&finding.relation==="despite")return head+", malgré "+finding.text+".";
+    return opening+" "+cap(finding.text.replace(/^d'excellents/,"Excellents"))+".";
   }
-  if(p.absent)parts.push("Bilan à nuancer : des évaluations signalées comme absentes.");
-  else if(p.limited)parts.push("Bilan à confirmer avec davantage de résultats.");
-  // Priorité au bilan et au conseil ; une précision facultative peut être omise si nécessaire.
-  if(parts.join(" ").length>300&&parts.length>=4)parts.splice(1,1);
-  return parts.join(" ");
+  if(!trend&&finding.relation==="contrast")return head+", mais "+finding.text+".";
+  return opening+" "+cap(finding.text)+".";
+}
+function writeAppreciation(p){
+  const plan=selectWritingPlan(p);
+  const statement=renderFinding(plan.opening,plan.finding,plan.trend);
+  const advice=ADVICE[plan.advice]||"";
+  const parts=[statement,plan.qualifier,advice].filter(Boolean);
+  let text=parts.join(" ");
+  if(text.length>300){
+    // Le constat et le conseil ne sont jamais tronqués ; raccourcir seulement les formules de liaison.
+    text=text.replace(/ par rapport à la période précédente/g,"").replace(/Bilan à nuancer : des évaluations signalées comme absentes\./g,"Bilan à nuancer : évaluations non réalisées.");
+  }
+  return text;
 }
 export function generateAppreciation(moyenne,activity,evaluation,attendance,periods=[],context={}){
   return writeAppreciation(analyzeAppreciation(moyenne,activity,evaluation,attendance,periods,context));
 }
-export {analyzeAppreciation,writeAppreciation};
+export {analyzeAppreciation,writeAppreciation,selectWritingPlan};

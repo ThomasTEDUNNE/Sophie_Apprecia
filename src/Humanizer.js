@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { LIMIT, localVariant, humanizeGeneratedTemplate } from "./humanizerService";
 import {DEFAULT_AI,PROVIDERS,chooseRoute,personalBatch,autoConnect} from "./personalAI";
 import "./glass.css";
-import {observations,observationSuffix,composeObservations,stripObservationSuffix,sortObservations} from "./observationComposer";
+import {observations,composeObservationPlan,restoreObservationBase,sortObservations} from "./observationComposer";
 
 const modes = [
   { key:"direct", label:"Direct", icon:"flame" },
@@ -24,7 +24,7 @@ export function Icon({name}) {
 
 const initial = rows => rows.map((r,i)=>({
   id:i, original:r["Appréciation"], text:r["Appréciation"], tone:"neutre",
-  generated:false, copied:null, tags:[], observationSuffix:"", edited:false, source:"original", error:"", variants:null
+  generated:false, copied:null, tags:[], observationPlan:null, edited:false, source:"original", error:"", variants:null
 }));
 export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigure}) {
   const [items,setItems]=useState(()=>initial(rows));
@@ -56,19 +56,18 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigur
   const patch=(id,change)=>setItems(prev=>prev.map(i=>i.id===id?{...i,...change}:i));
   function toggleObservation(item,label){
     const selected=item.tags.includes(label);
-    const previous=stripObservationSuffix(item.text,item.observationSuffix);
-    // Si le suffixe a été retouché, conserver le texte intégral et réinitialiser
-    // les sélections plutôt que supprimer une phrase que l'enseignant a modifiée.
+    const previous=restoreObservationBase(item.text,item.observationPlan);
     const tags=sortObservations(selected?item.tags.filter(t=>t!==label):[...item.tags,label]);
-    if(!previous.intact){
-      if(selected){patch(item.id,{tags:[],observationSuffix:"",edited:true,error:"Le texte a été modifié manuellement : les précisions sont conservées dans le texte."});return;}
-      const nextTags=[label],suffix=observationSuffix(item.text,nextTags),text=composeObservations(item.text,nextTags);
-      if(text.length>LIMIT){patch(item.id,{error:"Cette précision dépasserait 300 caractères. Texte précédent conservé."});return;}
-      patch(item.id,{tags:nextTags,text,observationSuffix:suffix,edited:true,error:""});return;
+    if(!previous.intact&&selected){
+      patch(item.id,{tags:[],observationPlan:null,edited:true,error:"Le texte a été modifié manuellement : les précisions sont conservées dans le texte."});
+      return;
     }
-    const suffix=observationSuffix(previous.base,tags),text=composeObservations(previous.base,tags);
-    if(text.length>LIMIT){patch(item.id,{error:"Cette précision dépasserait 300 caractères. Raccourcissez le texte avant de l’ajouter."});return;}
-    patch(item.id,{tags,text,observationSuffix:suffix,error:""});
+    const nextTags=previous.intact?tags:[label];
+    const plan=composeObservationPlan(previous.base,nextTags);
+    if(plan.text.length>LIMIT){
+      patch(item.id,{error:"Cette précision dépasserait 300 caractères. Texte précédent conservé."});return;
+    }
+    patch(item.id,{tags:nextTags,text:plan.text,observationPlan:plan,edited:item.edited||!previous.intact,error:""});
   }
   async function getVariants(item,signal,force=false) {
     // Ne jamais transmettre text, note, tags, nom, moyenne ou objet ligne.
@@ -89,13 +88,13 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigur
     }));
   }
   function applyVariant(item,tone,variant,extra={}){
-    const text=composeObservations(variant.text,item.tags);
-    const suffix=observationSuffix(variant.text,item.tags);
+    const plan=composeObservationPlan(variant.text,item.tags);
+    const text=plan.text;
     if(text.length>LIMIT){
       patch(item.id,{...extra,error:"Cette variante avec les précisions dépasse 300 caractères. Texte précédent conservé."});
       return false;
     }
-    patch(item.id,{...extra,text,observationSuffix:suffix,tone,generated:true,source:variant.source,edited:false});
+    patch(item.id,{...extra,text,observationPlan:plan,tone,generated:true,source:variant.source,edited:false});
     return true;
   }
   async function run(targets,useAI=true,collective=false,force=false) {

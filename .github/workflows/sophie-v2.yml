@@ -2,7 +2,7 @@ name: SOPHIE V2 - vérifications et Pages
 on:
   workflow_dispatch:
   push:
-    branches: [v2-glass, validation-v2-6]
+    branches: [v2-glass, validation-v2-6, validation-v3]
 permissions:
   contents: read
   pages: write

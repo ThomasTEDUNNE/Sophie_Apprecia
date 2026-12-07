@@ -1,21 +1,23 @@
 import {generateAppreciation,analyzeAppreciation} from "./appreciationEngine";
+import {generateAppreciation as previousAppreciation} from "./appreciationEngineV2";
 import {legacyAppreciation} from "./legacyAppreciation";
 import {buildRows,inferConfig} from "./engine";
 import {localVariant,TONES} from "./humanizerService";
 
 test("comparaison exhaustive : déterminisme, confidentialité et limite Pronote",()=>{
   const values=[null,0,4,8,9,10,11,12,13,14,15,16,17,18,20];
-  let count=0,totalOld=0,totalNew=0;
+  let count=0,totalOld=0,totalNew=0,totalV2=0;
   for(const m of values)for(const a of values)for(const e of values)for(const attendance of [null,0,50,100])for(const periods of [[],[8,m],[18,m],[8,null,m]]){
     const args=[m,a,e,attendance,periods];
     const out=generateAppreciation(...args);
     const old=legacyAppreciation(m,a,e,attendance,periods.filter(x=>x!==null));
-    count++;totalOld+=old.trim().length;totalNew+=out.length;
+    count++;totalOld+=old.trim().length;totalNew+=out.length;totalV2+=previousAppreciation(...args).length;
     if(!out||out.length>300||/\d|undefined|null|  /.test(out)||out!==generateAppreciation(...args))throw Error(JSON.stringify({args,out}));
     for(const tone of TONES)if(localVariant(out,tone).length>300)throw Error("Variante trop longue : "+out);
   }
   expect(count).toBe(54000);
   expect(totalNew).toBeLessThan(totalOld);
+  expect(totalNew/count).toBeLessThanOrEqual(totalV2/count+20);
 });
 test("les seuils et les conseils suivent les résultats, sans supposer la nature théorique des évaluations",()=>{
   expect(generateAppreciation(11,12,10,100,[8,11])).toContain("progrès encourageants");
@@ -41,10 +43,10 @@ test("les calculs et les statuts historiques sont inchangés",()=>{
 });
 
 test("une moyenne officielle élevée ne masque pas un domaine renseigné en retrait",()=>{
-  expect(generateAppreciation(18,null,8,100,[18])).toContain("Les évaluations sont en retrait");
+  expect(generateAppreciation(18,null,8,100,[18])).toContain("les résultats dans les évaluations restent insuffisants");
   expect(generateAppreciation(18,null,8,100,[18])).not.toContain("Félicitations");
-  expect(generateAppreciation(18,12,12,100,[18])).toContain("Les évaluations et les activités sont en retrait");
-  expect(generateAppreciation(8,18,null,100,[8])).toContain("Excellents résultats dans les activités");
+  expect(generateAppreciation(18,12,12,100,[18])).toContain("les évaluations et les activités sont en retrait");
+  expect(generateAppreciation(8,18,null,100,[8])).toContain("d'excellents résultats dans les activités");
 });
 
 test("les conseils restent universels sans présumer du type d'évaluation ni de travail",()=>{
@@ -54,9 +56,9 @@ test("les conseils restent universels sans présumer du type d'évaluation ni de
 });
 
 test("les activités gardent une appréciation adaptée au niveau réel",()=>{
-  expect(generateAppreciation(13,18,8,100,[])).toContain("Excellents résultats dans les activités");
-  expect(generateAppreciation(13,16,10,100,[])).toContain("Très bons résultats dans les activités");
-  expect(generateAppreciation(13,8,18,100,[])).toContain("Des résultats insuffisants dans les activités");
+  expect(generateAppreciation(13,18,8,100,[])).toContain("d'excellents résultats dans les activités");
+  expect(generateAppreciation(13,16,10,100,[])).toContain("de très bons résultats dans les activités");
+  expect(generateAppreciation(13,8,18,100,[])).toContain("les résultats dans les activités restent insuffisants");
   expect(generateAppreciation(11,11,11,100,[])).toContain("les activités réalisées");
   expect(generateAppreciation(17,16,19,100,[])).not.toContain("Reprendre");
   expect(generateAppreciation(12,null,12,100,[])).not.toContain("activités");

@@ -169,3 +169,17 @@ test("les observations se combinent sans réseau et restent réversibles après 
   await click(chip("Travail sérieux"));await click(chip("Autonomie"));
   expect(value()).toBe("Un trimestre satisfaisant.");
 });
+
+test("les observations restent intégrées au texte et ne dépassent jamais la limite",async()=>{
+ const base="Des résultats satisfaisants. Reprendre les notions étudiées pour progresser.";
+ await act(async()=>root.render(<Humanizer key="grammar" rows={[{Nom:"FICTIF","Appréciation":base}]}/>));
+ const chip=label=>[...host.querySelectorAll(".observation-tags button")].find(b=>b.textContent.includes(label));
+ await click(chip("Travail sérieux"));
+ expect(value()).toBe("Des résultats satisfaisants. Un travail sérieux est à souligner. Reprendre les notions étudiées pour progresser.");
+ await click(chip("Travail sérieux"));expect(value()).toBe(base);
+ await act(async()=>root.render(<Humanizer key="limit" rows={[{Nom:"FICTIF","Appréciation":"A".repeat(295)+"."}]}/>));
+ await click(chip("Autonomie"));expect(value()).toBe("A".repeat(295)+".");
+ expect(chip("Autonomie").getAttribute("aria-pressed")).toBe("false");
+ expect(host.querySelector(".student-notice").textContent).toContain("300 caractères");
+ expect(humanizeGeneratedTemplate).not.toHaveBeenCalled();
+});
