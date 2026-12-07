@@ -22,7 +22,7 @@ export function periodName(period){
 // Les variantes IA ne peuvent réintroduire un conseil de poursuite dans une matière arrêtée.
 export function safePeriodVariant(text,period,original){
   if(!period?.final)return true;
-  if(!period.continues)return !/\b(?:poursuiv\w*|persévér\w*|continuer?\w*|il faudra|il faut|devra|doit|à améliorer|à renforcer|à revoir|à consolider|pour progresser|prochain\w*|suivant\w*|rentrée|désormais|permettra|attendre de nouveaux|à maintenir|à poursuivre)\b/i.test(text);
+  if(!period.continues)return !/\b(?:poursuiv\w*|persévér\w*|continuer?\w*|il faudra|il (?:ne )?faut|devra|doit|à améliorer|à renforcer|à revoir|à consolider|pour progresser|prochain\w*|suivant\w*|rentrée|désormais|permettra|attendre de nouveaux|à maintenir|à poursuivre)\b/i.test(text);
   // Une proposition de fin d'année avec conseil doit conserver l'horizon temporel.
   return !/année prochaine/i.test(original)||/année prochaine|année suivante|rentrée/i.test(text);
 }

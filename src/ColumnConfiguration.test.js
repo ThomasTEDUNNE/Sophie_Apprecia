@@ -59,3 +59,27 @@ test("le halo apparaît dès deux colonnes utiles et se relance quand une colonn
     expect(cue().classList.contains("generation-ready")).toBe(false);
   }finally{await act(async()=>root.unmount());host.remove();delete global.IS_REACT_ACT_ENVIRONMENT;}
 });
+test("les périodes sont automatiques, modifiables et la poursuite n'apparaît qu'en fin d'année",async()=>{
+  global.IS_REACT_ACT_ENVIRONMENT=true;
+  const host=document.createElement("div");document.body.appendChild(host);const root=createRoot(host);
+  const raw=[["Nom","T1","T2"],["Élève fictif","12","15"]];
+  function Harness(){
+    const [config,setConfig]=useState(()=>inferConfig(raw[0]));
+    const [periodSettings,setPeriodSettings]=useState({mode:"trimester",override:0,continues:false});
+    return <ColumnConfiguration raw={raw} config={config} setConfig={setConfig} startLine={1} setStartLine={()=>{}} onDirty={()=>{}} filename="test.csv" onGenerate={()=>{}} periodSettings={periodSettings} setPeriodSettings={setPeriodSettings}/>;
+  }
+  try{
+    await act(async()=>root.render(<Harness/>));
+    const select=host.querySelector('[aria-label="Période du bulletin"]');
+    expect(select.options[0].textContent).toContain("Trimestre 2");
+    expect(host.querySelector(".period-continues")).toBeNull();
+    await act(async()=>[...host.querySelectorAll(".school-period-bar button")].find(b=>b.textContent==="Semestres").click());
+    expect(select.options[0].textContent).toContain("Semestre 2");
+    expect(host.querySelector(".period-continues input").checked).toBe(false);
+    await act(async()=>host.querySelector(".period-continues input").click());
+    expect(host.querySelector(".period-continues input").checked).toBe(true);
+    await act(async()=>{select.value="1";select.dispatchEvent(new Event("change",{bubbles:true}));});
+    expect(host.querySelector(".period-continues")).toBeNull();
+    expect(host.querySelector(".school-period-bar [role=alert]")).not.toBeNull();
+  }finally{await act(async()=>root.unmount());host.remove();delete global.IS_REACT_ACT_ENVIRONMENT;}
+});

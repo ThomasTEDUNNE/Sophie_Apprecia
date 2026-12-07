@@ -43,9 +43,16 @@ test("les appréciations de fin d'année ne projettent pas une matière non pour
     }
   }
   const [r]=setup(["Nom","T1","T2","T3"],[["A","10","13","16"]]);
-  expect(r.finalTemplates.no).toMatch(/progressé depuis le début/);
+  expect(r.finalTemplates.no).toMatch(/progress(?:é|ion) depuis le début/);
   expect(r.finalTemplates.no).not.toMatch(/année prochaine|poursuivre/);
   expect(r.finalTemplates.yes).toMatch(/année prochaine/);
   expect(safePeriodVariant("Il faut poursuivre l'année prochaine.",r.schoolPeriod,r.finalTemplates.no)).toBe(false);
   expect(composeObservationPlan(r.finalTemplates.no,["Bavardages"],true,r.schoolPeriod).text).toMatch(/bavardages ont gêné/);
+});
+
+test("une évolution stable est explicitée seulement avec une référence disponible",()=>{
+  const [r]=setup(["Nom","T1","T2"],[["A","14","14,5"]]);
+  expect(r.Appréciation).toMatch(/stables par rapport à la période précédente/);
+  const [missing]=setup(["Nom","T1","T2"],[["A","","14,5"]]);
+  expect(missing.Appréciation).not.toMatch(/stables|progression par rapport|baisse par rapport/);
 });
