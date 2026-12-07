@@ -22,25 +22,23 @@ function observationParts(base,tags,compact=false){
   const positive=positives.length===1?cap(positives[0])+(positives[0]==="une participation active"?" est appréciée.":" est à souligner."):positives.length>1?cap(positives.slice(0,-1).join(", "))+" et "+positives[positives.length-1]+" sont à souligner.":"";
   if(selected.has("Concentration à renforcer"))needs.push(needs.length?"Une meilleure concentration contribuerait également aux progrès.":"Une meilleure concentration aiderait à progresser.");
   if(positive&&needs.length)needs[0]="Toutefois, "+needs[0][0].toLowerCase()+needs[0].slice(1);
-  const progress=selected.has("Progrès observés")&&!/progrès encourageants|progrès constatés|en progression/.test(normalized)?"Les progrès constatés sont encourageants.":"";
+  const progress=selected.has("Progrès observés")&&!/progrès encourageants|progrès constatés|progrès sont encourageants|en progression/.test(normalized)?"Les progrès constatés sont encourageants.":"";
   const closing=selected.has("Félicitations")&&!/félicitations/.test(normalized)?"Félicitations !":"";
   let body=[positive,...needs,progress].filter(Boolean).join(" ");
   if(compact){
-    body=body.replace(/ est à souligner\.| sont à souligner\.| est appréciée\./g," à souligner.")
-      .replace(/Un travail sérieux/g,"Travail sérieux").replace(/Une participation active/g,"Participation active").replace(/Une bonne autonomie/g,"Bonne autonomie")
-      .replace(/, une participation active/g,", participation active").replace(/ et une participation active/g," et participation active")
-      .replace(/, une bonne autonomie/g,", bonne autonomie").replace(/ et une bonne autonomie/g," et bonne autonomie")
-      .replace(/Toutefois, le travail est sérieux, mais gagnerait à être plus régulier\./g,"Travail sérieux, mais à régulariser.")
-      .replace(/Le travail est sérieux, mais gagnerait à être plus régulier\./g,"Travail sérieux, mais à régulariser.")
-      .replace(/(?:Toutefois, le|Le) travail gagnerait à être plus régulier\./g,"Davantage de régularité est nécessaire.")
-      .replace(/(?:Toutefois, une|Une) meilleure concentration (?:aiderait à progresser|contribuerait également aux progrès)\./g,"Concentration à renforcer.")
-      .replace(/Les progrès constatés sont encourageants\./g,"Progrès encourageants.");
+    body=body.replace(/Un travail sérieux est à souligner\./g,"Le travail est sérieux.")
+      .replace(/Une bonne autonomie est à souligner\./g,"L'autonomie est bonne.")
+      .replace(/La participation active est appréciée\./g,"La participation est active.")
+      .replace(/Le travail est sérieux, mais gagnerait à être plus régulier\./g,"Le travail est sérieux mais doit être régulier.")
+      .replace(/Le travail gagnerait à être plus régulier\./g,"Le travail doit être plus régulier.")
+      .replace(/Une meilleure concentration (?:aiderait à progresser|contribuerait également aux progrès)\./gi,m=>m[0]==="U"?"La concentration doit être renforcée.":"la concentration doit être renforcée.")
+      .replace(/Les progrès constatés sont encourageants\./g,"Les progrès sont encourageants.");
   }
   return {body,closing};
 }
 // On ne découpe que les conseils et conclusions clairement identifiés.
 // Une formulation libre ou atypique est conservée intégralement.
-const adviceStart=/^(?:Reprendre |La reprise |Poursuivre |Il convient de |Il faut |Une dynamique à poursuivre|Félicitations)/;
+const adviceStart=/^(?:Reprendre |La reprise |Poursuivre |Pour progresser, |Il convient de |Il faut |Il est souhaitable |Ces résultats méritent|Ces résultats sont à saluer|Une dynamique à poursuivre|Félicitations)/;
 function buildObservationPlan(base,tags,compact=false){
   const original=String(base||"");
   if(!tags.length)return {base:original,text:original,spans:[]};
@@ -66,23 +64,15 @@ function buildObservationPlan(base,tags,compact=false){
 }
 // Compacter exclusivement des formulations connues de SOPHIE, jamais un texte libre ou IA.
 function compactGeneratedBase(base){
-  return base.replace(/ en (progression|baisse) depuis la période précédente/g," en $1")
-    .replace(/Bilan à nuancer : des absences aux évaluations\./g,"Bilan à nuancer : absences aux évaluations.")
-    .replace(/Des résultats encore fragiles/g,"Résultats fragiles")
-    .replace(/Des résultats insuffisants/g,"Résultats insuffisants")
-    .replace(/Des résultats satisfaisants/g,"Résultats satisfaisants")
-    .replace(/De très bons résultats/g,"Très bons résultats")
-    .replace(/De bons résultats/g,"Bons résultats")
-    .replace(/Un bilan (satisfaisant|fragile|insuffisant)/g,"Bilan $1")
-    .replace(/Un (excellent|très bon|bon) bilan/g,"Bilan $1")
-    .replace(/Reprendre les notions étudiées pour progresser\./g,"Reprendre les notions étudiées.")
-    .replace(/Reprendre les activités réalisées pour progresser\./g,"Reprendre les activités réalisées.")
-    .replace(/Reprendre les notions et les activités réalisées pour progresser\./g,"Reprendre les notions et les activités.")
-    .replace(/La reprise des notions et des activités aidera à progresser\./g,"Reprendre les notions et les activités.")
-    .replace(/Il faut reprendre les notions et les activités réalisées\./g,"Reprendre les notions et les activités.")
-    .replace(/Il faut reprendre les notions étudiées pour progresser\./g,"Reprendre les notions étudiées.")
-    .replace(/Il faut reprendre les activités réalisées pour progresser\./g,"Reprendre les activités réalisées.")
-    .replace(/Félicitations pour ces résultats, à poursuivre !/g,"Félicitations, à poursuivre !");
+  return base.replace(/Les absences aux évaluations nuancent le bilan\./g,"Les absences aux évaluations nuancent ce bilan.")
+    .replace(/Il faut reprendre les notions étudiées pour progresser\./g,"Il faut reprendre les notions étudiées.")
+    .replace(/Pour progresser, il faut reprendre les activités réalisées\./g,"Il faut reprendre les activités réalisées.")
+    .replace(/Il faut reprendre les notions et les activités réalisées pour progresser\./g,"Il faut reprendre les notions et les activités.")
+    .replace(/Il faut reprendre les notions étudiées pour consolider les acquis\./g,"Il faut consolider les notions étudiées.")
+    .replace(/La reprise des activités aidera à consolider les acquis\./g,"Il faut consolider les acquis en activités.")
+    .replace(/Il convient de poursuivre dans cette voie\./g,"Il faut poursuivre ainsi.")
+    .replace(/ en progression depuis la période précédente/g," en progression")
+    .replace(/ en baisse depuis la période précédente/g," en baisse");
 }
 export function composeObservationPlan(base,tags,allowBaseCompaction=false){
   const normal=buildObservationPlan(base,tags);
