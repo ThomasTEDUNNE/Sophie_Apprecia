@@ -90,3 +90,10 @@ test("les félicitations ambiguës restent signalées sans invention ni perte du
  expect(plan2.text).toContain("Une reprise approfondie");
  expect(plan2.text).not.toContain(";");
 });
+
+test("la participation ne devient pas une concession grammaticale",()=>{
+ const base=generateAppreciation(13,13,13,100,[]);
+ const plan=composeObservationPlan(base,["Participation active"],true);
+ expect(plan.text).toContain("Les résultats sont satisfaisants dans l'ensemble et la participation en classe est appréciée.");
+ expect(plan.text).not.toContain("même si");
+});

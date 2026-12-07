@@ -144,6 +144,9 @@ function integrateLocal(base,tags){
   const imperative=/^(?:Pour progresser, il faut reprendre |Il faut reprendre |Il est nécessaire de reprendre )/.test(advice);
   const success=/^Il faut s'appuyer sur (?:ces|les) réussites pour progresser$/.test(advice);
   if(!praise&&!continuing&&!recover&&!resume&&!imperative&&!success)return null;
+  // Le conseil de reprise exprime déjà la marge de progression. En présence
+  // d'observations, éviter de rattacher celles-ci à la subordonnée « même si ».
+  if(positives.length||needs.length)first=first.replace(", même si une marge de progression demeure","");
   const add=parts=>{if(parts.length)first+=" et "+list(parts);};
   add(positives);
   if(has("Progrès observés")&&!/progrès sont encourageants|en progression|progrès constatés|évolution encourageante/.test(first))add(["les progrès observés sont encourageants"]);
@@ -152,7 +155,7 @@ function integrateLocal(base,tags){
     // Conserver l'encouragement scolaire sans donner à penser que le comportement est satisfaisant.
     advice=(praise||explicitPraise?"Félicitations pour ces résultats, mais il faut poursuivre ainsi":"Il faut poursuivre ainsi")+" tout en "+actions.map(a=>a[1]).join(" et en ");
   }else{
-    if(needs.length)first+=(positives.length?", mais ":" et ")+list(needs);
+    if(needs.length)first+=(positives.length&&!first.includes(", mais ")?", mais ":" et ")+list(needs);
     if(explicitPraise)advice="Félicitations, "+advice[0].toLowerCase()+advice.slice(1);
   }
   const text=first+". "+advice+(praise&&!needs.length?"!":".");
