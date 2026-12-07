@@ -2,13 +2,13 @@ name: SOPHIE V2 - vérifications et Pages
 on:
   workflow_dispatch:
   push:
-    branches: [v2-glass]
+    branches: [v2-glass, validation-v2-6]
 permissions:
   contents: read
   pages: write
   id-token: write
 concurrency:
-  group: sophie-v2-pages
+  group: sophie-v2-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
@@ -27,10 +27,12 @@ jobs:
           CI: 'true'
           PUBLIC_URL: /Sophie_Apprecia
           INLINE_RUNTIME_CHUNK: 'false'
-      - uses: actions/upload-pages-artifact@v3
+      - if: github.ref == 'refs/heads/v2-glass'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: build
   deploy:
+    if: github.ref == 'refs/heads/v2-glass'
     needs: build
     runs-on: ubuntu-latest
     environment:

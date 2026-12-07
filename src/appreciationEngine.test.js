@@ -1,0 +1,41 @@
+import {generateAppreciation,analyzeAppreciation} from "./appreciationEngine";
+import {legacyAppreciation} from "./legacyAppreciation";
+import {buildRows,inferConfig} from "./engine";
+import {localVariant,TONES} from "./humanizerService";
+
+test("comparaison exhaustive : déterminisme, confidentialité et limite Pronote",()=>{
+  const values=[null,0,4,8,9,10,11,12,13,14,15,16,17,18,20];
+  let count=0,totalOld=0,totalNew=0;
+  for(const m of values)for(const a of values)for(const e of values)for(const attendance of [null,0,50,100])for(const periods of [[],[8,m],[18,m],[8,null,m]]){
+    const args=[m,a,e,attendance,periods];
+    const out=generateAppreciation(...args);
+    const old=legacyAppreciation(m,a,e,attendance,periods.filter(x=>x!==null));
+    count++;totalOld+=old.trim().length;totalNew+=out.length;
+    if(!out||out.length>300||/\d|undefined|null|  /.test(out)||out!==generateAppreciation(...args))throw Error(JSON.stringify({args,out}));
+    for(const tone of TONES)if(localVariant(out,tone).length>300)throw Error("Variante trop longue : "+out);
+  }
+  expect(count).toBe(54000);
+  expect(totalNew).toBeLessThan(totalOld);
+});
+test("les seuils et les conseils suivent les résultats, sans supposer la nature théorique des évaluations",()=>{
+  expect(generateAppreciation(11,12,10,100,[8,11])).toContain("progrès encourageants");
+  expect(generateAppreciation(12,12,12,100,[16,12])).toContain("en baisse");
+  expect(generateAppreciation(18,19,17,100,[])).toContain("Félicitations");
+  expect(generateAppreciation(17,16,19,100,[])).not.toContain("Reprendre");
+  expect(generateAppreciation(13,18,8,100,[])).toContain("cours et les exercices corrigés");
+  expect(generateAppreciation(13,8,18,100,[])).toContain("Reprendre les activités");
+  expect(generateAppreciation(12,null,12,100,[])).toContain("exercices corrigés");
+  expect(generateAppreciation(12,12,null,100,[])).toContain("reprise des activités");
+  expect(generateAppreciation(null,null,null,0,[])).toContain("Aucune évaluation");
+  expect(generateAppreciation(null,null,null,null,[])).toContain("Trop peu");
+  expect(generateAppreciation(15,null,null,0,[15])).toContain("Aucune évaluation");
+  expect(analyzeAppreciation(15,null,null,null,[8,null,15]).trend).toBeNull();
+  expect(generateAppreciation(18,null,18,100,[],{noted:1})).not.toContain("Félicitations");
+});
+test("les calculs et les statuts historiques sont inchangés",()=>{
+  const raw=[["Nom","T1","T2","DS 1","DS 2","Activité 1"],["FICTIF A","12","14","8/10","10","Abs"],["FICTIF B","","","0","N.Not","X"]];
+  const config=inferConfig(raw[0]);config[3].weight=3;
+  const rows=buildRows(raw,config);
+  expect(rows[0]).toMatchObject({Nom:"FICTIF A","Moy. T1":"12,00","Moy. T2":"14,00","Moy Evaluation":"14,50","Moy Activités":"—","% Présence":"67 %",Moyenne:"14,00"});
+  expect(rows[1]).toMatchObject({"Moy Evaluation":"0,00","Moy Activités":"—","% Présence":"100 %",Moyenne:"0,00"});
+});
