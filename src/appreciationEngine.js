@@ -33,16 +33,16 @@ const OPENINGS={
 };
 const BILANS={excellent:"Le bilan est excellent",veryGood:"Le bilan est très bon",good:"Le bilan est bon",satisfactory:"Le bilan est satisfaisant",fragile:"Le bilan reste fragile",insufficient:"Le bilan reste insuffisant",difficult:"Les difficultés restent importantes"};
 const ADVICE={
- notions:"Une reprise des notions étudiées permettra de consolider les acquis et d'améliorer les résultats.",
+ notions:"Une reprise des notions étudiées permettra de progresser.",
  activity:"Pour progresser, il faut reprendre les activités réalisées et revenir sur les difficultés rencontrées.",
- both:"Une reprise des notions étudiées et des activités réalisées permettra de consolider les acquis et de progresser.",
- consolidate:"Il faut s'appuyer sur les réussites constatées pour consolider les acquis et progresser.",
- congratulate:"Ces résultats méritent des félicitations et il faut poursuivre dans cette voie.",
- continue:"Il convient de poursuivre dans cette voie et de consolider les acquis.",
- activityConsolidate:"La reprise des activités réalisées permettra de consolider les acquis et de progresser.",
- notionsConsolidate:"Une reprise des notions étudiées permettra de consolider les acquis et d'améliorer les résultats."
+ both:"Une reprise des notions étudiées et des activités réalisées permettra de progresser.",
+ consolidate:"Il faut s'appuyer sur ces réussites pour progresser.",
+ congratulate:"Il faut poursuivre dans cette voie, ces résultats méritent des félicitations !",
+ continue:"Il convient de poursuivre dans cette voie.",
+ activityConsolidate:"La reprise des activités réalisées permettra de progresser.",
+ notionsConsolidate:"Une reprise des notions étudiées permettra de progresser."
 };
-const SHORT={notions:"Il faut reprendre les notions étudiées pour progresser.",activity:"Pour progresser, il faut reprendre les activités réalisées.",both:"Il faut reprendre les notions étudiées et les activités réalisées.",consolidate:"Il faut s'appuyer sur les réussites pour progresser.",congratulate:"Ces résultats méritent des félicitations !",continue:"Il convient de poursuivre dans cette voie.",activityConsolidate:"La reprise des activités aidera à progresser.",notionsConsolidate:"Il faut reprendre les notions étudiées pour consolider les acquis."};
+const SHORT={notions:"Il faut reprendre les notions étudiées pour progresser.",activity:"Pour progresser, il faut reprendre les activités réalisées.",both:"Il faut reprendre les notions étudiées et les activités réalisées.",consolidate:"Il faut s'appuyer sur les réussites pour progresser.",congratulate:"Ces résultats méritent des félicitations !",continue:"Il convient de poursuivre dans cette voie.",activityConsolidate:"La reprise des activités aidera à progresser.",notionsConsolidate:"Il faut reprendre les notions étudiées pour progresser."};
 function selectWritingPlan(p){
  if(p.incomplete)return {opening:p.absent?"Aucune évaluation n'a été réalisée parmi celles dont le statut est renseigné. Le bilan ne pourra être complété qu'avec de nouveaux résultats.":"Trop peu de résultats sont disponibles pour apprécier les acquis. Le bilan devra être confirmé avec davantage de résultats.",advice:null,qualifier:null};
  let opening=OPENINGS[p.level],finding=null,advice=null;
@@ -61,10 +61,10 @@ function selectWritingPlan(p){
    opening=BILANS[p.level];
    const wording={
      activity:"mais il ne faut pas négliger les activités",
-     notions:"mais certains acquis restent à consolider",
-     both:p.overall<12?"et concernent l'ensemble des acquis":"mais les acquis restent à consolider dans l'ensemble",
-     activityStrong:p.overall<12?"malgré de meilleures réussites dans les activités":"avec de belles réussites dans les activités",
-     evaluationStrong:p.overall<12?"malgré de meilleures réussites dans les évaluations":"avec de belles réussites dans les évaluations",
+     notions:"mais des progrès restent possibles",
+     both:p.overall<12?"et concernent l'ensemble des acquis":"mais des progrès restent nécessaires dans l'ensemble",
+     activityStrong:p.overall<12?"malgré de bons résultats dans les activités":"avec de bons résultats dans les activités",
+     evaluationStrong:p.overall<12?"malgré de bons résultats dans les évaluations":"avec de bons résultats dans les évaluations",
      bothStrong:p.overall<12?"malgré des réussites dans les évaluations et les activités":"avec des réussites dans les évaluations et les activités"
    };
    if(finding==="both"&&p.overall<12)opening=OPENINGS[p.level];
@@ -81,7 +81,7 @@ function writeAppreciation(p){
  if(!plan.advice)return plan.opening;
  let first=plan.opening;
  let second=ADVICE[plan.advice];
- if(plan.advice==="notionsConsolidate"&&p.overall<10)second="Il est nécessaire de reprendre les notions étudiées afin de consolider les acquis et de progresser.";
+ if(plan.advice==="notionsConsolidate"&&p.overall<10)second="Il est nécessaire de reprendre les notions étudiées pour progresser.";
  if(plan.qualifier)first+=" ; "+plan.qualifier;
  // Garder les constats et préférer un conseil court uniquement en cas de cumul.
  if(first.length+second.length+2>260)second=SHORT[plan.advice];

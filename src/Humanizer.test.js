@@ -183,3 +183,13 @@ test("les observations restent intégrées au texte et ne dépassent jamais la l
  expect(host.querySelector(".student-notice").textContent).toContain("500 caractères");
  expect(humanizeGeneratedTemplate).not.toHaveBeenCalled();
 });
+
+test("les nouveaux boutons ajoutent puis retirent les observations de comportement sans IA",async()=>{
+ const base=value();
+ const chip=label=>[...host.querySelectorAll(".observation-tags button")].find(b=>b.textContent.includes(label));
+ await click(chip("Bavardages"));await click(chip("Comportement à revoir"));
+ expect(value()).toContain("limiter les bavardages et adopter une attitude plus adaptée");
+ await click(chip("Bavardages"));expect(value()).not.toContain("bavardages");
+ await click(chip("Comportement à revoir"));expect(value()).toBe(base);
+ expect(humanizeGeneratedTemplate).not.toHaveBeenCalled();
+});

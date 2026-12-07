@@ -16,13 +16,13 @@ test("insérer les observations avant le conseil final et préserver les retouch
  const manual=plan.text.replace("Un travail sérieux","Un travail remarquable");
  expect(restoreObservationBase(manual,plan)).toEqual({base:manual,intact:false});
 });
-test("grille complète par classes d'équivalence textuelles : profils, trois tons et 128 sélections",()=>{
+test("grille complète par classes d'équivalence textuelles : profils, trois tons et 512 sélections",()=>{
  const vals=[null,0,4,8,9,10,11,12,13,14,15,16,17,18,20],unique=new Map();
  for(const m of vals)for(const a of vals)for(const e of vals)for(const att of [null,0,50,100])for(const periods of [[],[8,m],[18,m],[8,null,m]]){
   const base=generateAppreciation(m,a,e,att,periods);
   for(const tone of TONES){const text=localVariant(base,tone);unique.set(text,(unique.get(text)||0)+1);}
  }
- const selections=Array.from({length:128},(_,mask)=>observations.filter((_,i)=>mask&(1<<i)).map(x=>x[0]));
+ const selections=Array.from({length:512},(_,mask)=>observations.filter((_,i)=>mask&(1<<i)).map(x=>x[0]));
  let logical=0,executed=0;
  for(const [base,count] of unique)for(const tags of selections){
   const plan=composeObservationPlan(base,tags,true);logical+=count;executed++;
@@ -31,9 +31,9 @@ test("grille complète par classes d'équivalence textuelles : profils, trois to
   if(composeObservationPlan(base,[...tags].reverse(),true).text!==plan.text)throw Error("Ordre non déterministe");
   if(plan.text.length>500)throw Error("La grille de modèles locaux doit tenir dans 500 caractères : "+plan.text);
  }
- expect(logical).toBe(20736000);
- expect(executed).toBe(unique.size*128);
-},30000);
+ expect(logical).toBe(82944000);
+ expect(executed).toBe(unique.size*512);
+},60000);
 
 test("la composition compacte conserve les observations avant un éventuel refus de longueur",()=>{
  const base="Des résultats satisfaisants. "+ "A".repeat(165)+". Reprendre les notions étudiées pour progresser.";
@@ -52,4 +52,14 @@ test("la compaction d'un modèle local est réversible et ne s'applique pas au t
  const edited=plan.text.replace("travail est sérieux","travail est remarquable");
  expect(restoreObservationBase(edited,plan)).toEqual({base:edited,intact:false});
  expect(composeObservationPlan(base,tags,false).compacted).toBeUndefined();
+});
+
+test("bavardages et comportement sont sélectionnés explicitement, regroupés et réversibles",()=>{
+ const base="Les résultats sont bons. Il convient de poursuivre dans cette voie.";
+ const plan=composeObservationPlan(base,["Bavardages","Comportement à revoir"]);
+ expect(plan.text).toContain("Il faut limiter les bavardages et adopter une attitude plus adaptée en classe.");
+ expect(restoreObservationBase(plan.text,plan)).toEqual({base,intact:true});
+ expect(composeObservations(base,[])).toBe(base);
+ expect(composeObservations(base,["Bavardages"])).not.toContain("comportement");
+ expect(composeObservations(base,["Comportement à revoir"])).not.toContain("bavardages");
 });

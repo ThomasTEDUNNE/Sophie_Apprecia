@@ -6,6 +6,8 @@ export const observations=[
   ["Participation active","La participation active est appréciée."],
   ["Autonomie","Une bonne autonomie est à souligner."],
   ["Concentration à renforcer","Une meilleure concentration aiderait à progresser."],
+  ["Bavardages","Il faut limiter les bavardages en classe."],
+  ["Comportement à revoir","Le comportement en classe doit être amélioré."],
   ["Progrès observés","Les progrès constatés sont encourageants."],
   ["Félicitations","Félicitations !"]
 ];
@@ -21,6 +23,10 @@ function observationParts(base,tags,compact=false){
   const cap=s=>s[0].toUpperCase()+s.slice(1);
   const positive=positives.length===1?cap(positives[0])+(positives[0]==="une participation active"?" est appréciée.":" est à souligner."):positives.length>1?cap(positives.slice(0,-1).join(", "))+" et "+positives[positives.length-1]+" sont à souligner.":"";
   if(selected.has("Concentration à renforcer"))needs.push(needs.length?"Une meilleure concentration contribuerait également aux progrès.":"Une meilleure concentration aiderait à progresser.");
+  const talking=selected.has("Bavardages"),behavior=selected.has("Comportement à revoir");
+  if(talking&&behavior)needs.push("Il faut limiter les bavardages et adopter une attitude plus adaptée en classe.");
+  else if(talking)needs.push("Il faut limiter les bavardages en classe.");
+  else if(behavior)needs.push("Le comportement en classe doit être amélioré.");
   if(positive&&needs.length)needs[0]="Toutefois, "+needs[0][0].toLowerCase()+needs[0].slice(1);
   const progress=selected.has("Progrès observés")&&!/progrès encourageants|progrès constatés|progrès sont encourageants|en progression/.test(normalized)?"Les progrès constatés sont encourageants.":"";
   const closing=selected.has("Félicitations")&&!/félicitations/.test(normalized)?"Félicitations !":"";
@@ -36,13 +42,16 @@ function observationParts(base,tags,compact=false){
     else if(selected.has("Travail irrégulier")&&selected.has("Concentration à renforcer"))difficulties.push("Il faut gagner en régularité et en concentration.");
     else if(selected.has("Travail irrégulier"))difficulties.push("Le travail doit être plus régulier.");
     if(selected.has("Concentration à renforcer")&&(!selected.has("Travail irrégulier")||selected.has("Travail sérieux")))difficulties.push("Il faut se concentrer davantage.");
+    if(talking&&behavior)difficulties.push("Il faut limiter les bavardages et revoir le comportement.");
+    else if(talking)difficulties.push("Il faut limiter les bavardages.");
+    else if(behavior)difficulties.push("Le comportement doit être amélioré.");
     body=[positiveShort,...difficulties,progress?"Les progrès sont encourageants.":""].filter(Boolean).join(" ");
   }
   return {body,closing};
 }
 // On ne découpe que les conseils et conclusions clairement identifiés.
 // Une formulation libre ou atypique est conservée intégralement.
-const adviceStart=/^(?:Pour progresser davantage, |Une reprise |Une reprise régulière |Il est nécessaire de |Reprendre |La reprise |Poursuivre |Pour progresser, |Il convient de |Il faut |Il est souhaitable |Ces résultats méritent|Ces résultats sont à saluer|Une dynamique à poursuivre|Félicitations)/;
+const adviceStart=/^(?:Il faut poursuivre |Pour progresser davantage, |Une reprise |Une reprise régulière |Il est nécessaire de |Reprendre |La reprise |Poursuivre |Pour progresser, |Il convient de |Il faut |Il est souhaitable |Ces résultats méritent|Ces résultats sont à saluer|Une dynamique à poursuivre|Félicitations)/;
 function buildObservationPlan(base,tags,compact=false){
   const original=String(base||"");
   if(!tags.length)return {base:original,text:original,spans:[]};
@@ -68,7 +77,14 @@ function buildObservationPlan(base,tags,compact=false){
 }
 // Compacter exclusivement des formulations connues de SOPHIE, jamais un texte libre ou IA.
 function compactGeneratedBase(base){
-  return base.replace(/Les absences aux évaluations nuancent le bilan\./g,"Les absences aux évaluations nuancent ce bilan.")
+  return base.replace(/Une reprise des notions étudiées et des activités réalisées permettra de progresser\./g,"Il faut reprendre les notions et les activités.")
+    .replace(/Une reprise des notions étudiées permettra de progresser\./g,"Il faut reprendre les notions étudiées.")
+    .replace(/Pour progresser, il faut reprendre les activités réalisées et revenir sur les difficultés rencontrées\./g,"Il faut reprendre les activités réalisées.")
+    .replace(/Il est nécessaire de reprendre les notions étudiées pour progresser\./g,"Il faut reprendre les notions étudiées.")
+    .replace(/ en progression par rapport à la période précédente/g," en progression")
+    .replace(/ en baisse par rapport à la période précédente/g," en baisse")
+    .replace(/les absences aux évaluations invitent à nuancer ce bilan/g,"les absences aux évaluations nuancent le bilan")
+    .replace(/Les absences aux évaluations nuancent le bilan\./g,"Les absences aux évaluations nuancent ce bilan.")
     .replace(/Les résultats dans les activités/g,"Les résultats en activités")
     .replace(/les résultats dans les activités/g,"les résultats en activités")
     .replace(/Les résultats sont (excellents|très bons|bons|satisfaisants) et sont en progression/g,"Les résultats progressent et sont $1")

@@ -16,7 +16,7 @@ test("la découverte et le test choisissent le modèle sans transmettre de donn�
     expect(await autoConnect({...DEFAULT_AI,key:"fictive"})).toBe("gemini-3.6-flash-lite");
     expect(global.fetch).toHaveBeenCalledTimes(2);
     const [url,opts]=global.fetch.mock.calls[1];expect(url).toContain(":generateContent");expect(url).not.toContain("fictive");expect(opts.headers["x-goog-api-key"]).toBe("fictive");
-    expect(opts.body).toContain("Des résultats satisfaisants.");
+    expect(opts.body).toContain("Les résultats sont satisfaisants dans l'ensemble.");
     const prompt=JSON.parse(opts.body).contents[0].parts[0].text;
     expect(prompt).toContain("un conseil concret adapté aux résultats");
     expect(prompt).toContain("reprendre les notions étudiées pour progresser");
