@@ -12,7 +12,7 @@ test("comparaison exhaustive : déterminisme, confidentialité et limite Pronote
     const out=generateAppreciation(...args);
     const old=legacyAppreciation(m,a,e,attendance,periods.filter(x=>x!==null));
     count++;totalOld+=old.trim().length;totalNew+=out.length;totalV2+=previousAppreciation(...args).length;
-    if(!out||out.length>500||(out.match(/[.!?](?= |$)/g)||[]).length!==2||/\d|undefined|null|  | : |consolider les acquis/.test(out)||out!==generateAppreciation(...args))throw Error(JSON.stringify({args,out}));
+    if(!out||out.length>300||(out.match(/[.!?](?= |$)/g)||[]).length!==2||/\d|undefined|null|  | : |;|consolider les acquis/.test(out)||out!==generateAppreciation(...args))throw Error(JSON.stringify({args,out}));
     for(const tone of TONES)if(localVariant(out,tone).length>500)throw Error("Variante trop longue : "+out);
   }
   expect(count).toBe(54000);
@@ -30,7 +30,7 @@ test("les seuils et les conseils suivent les résultats, sans supposer la nature
   expect(generateAppreciation(12,null,12,100,[])).toMatch(/reprise des notions étudiées|reprendre les notions étudiées/);
   expect(generateAppreciation(12,12,null,100,[])).toMatch(/reprise (régulière )?des activités/);
   expect(generateAppreciation(null,null,null,0,[])).toContain("Aucune évaluation");
-  expect(generateAppreciation(null,null,null,null,[])).toContain("Trop peu");
+  expect(generateAppreciation(null,null,null,null,[])).toContain("Le manque de résultats");
   expect(generateAppreciation(15,null,null,0,[15])).toContain("Aucune évaluation");
   expect(analyzeAppreciation(15,null,null,null,[8,null,15]).trend).toBeNull();
   expect(generateAppreciation(18,null,18,100,[],{noted:1})).not.toMatch(/félicitations/i);
@@ -66,7 +66,7 @@ test("les activités gardent une appréciation adaptée au niveau réel",()=>{
 });
 
 test("les activités et les évaluations équilibrées ou contrastées restent visibles",()=>{
- expect(generateAppreciation(15,15,15,100,[])).toContain("Les résultats sont bons dans l'ensemble");
+ expect(generateAppreciation(15,15,15,100,[])).toContain("Les résultats sont bons");
  expect(generateAppreciation(13,18,8,100,[])).toMatch(/résultats dans les activités/);
  expect(generateAppreciation(13,18,8,100,[])).toContain("reprise des notions étudiées");
  expect(generateAppreciation(10,4,0,100,[])).toContain("les activités réalisées");

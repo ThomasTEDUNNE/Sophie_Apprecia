@@ -193,3 +193,16 @@ test("les nouveaux boutons ajoutent puis retirent les observations de comporteme
  await click(chip("Comportement à revoir"));expect(value()).toBe(base);
  expect(humanizeGeneratedTemplate).not.toHaveBeenCalled();
 });
+
+test("les félicitations ambiguës restent cochées et signalées sans modifier le bulletin",async()=>{
+ const base="Les résultats sont très insuffisants. Une reprise approfondie des notions étudiées est nécessaire pour progresser.";
+ await act(async()=>root.render(<Humanizer key="ambiguous" rows={[{Nom:"FICTIF","Appréciation":base}]}/>));
+ const chip=[...host.querySelectorAll(".observation-tags button")].find(b=>b.textContent.includes("Félicitations"));
+ await click(chip);
+ expect(chip.getAttribute("aria-pressed")).toBe("true");
+ expect(value()).toBe(base);
+ expect(host.querySelector(".student-notice").textContent).toContain("Précisez le motif");
+ await click(chip);
+ expect(chip.getAttribute("aria-pressed")).toBe("false");
+ expect(value()).toBe(base);
+});

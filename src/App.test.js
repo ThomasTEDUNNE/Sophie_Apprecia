@@ -12,7 +12,7 @@ test("la navigation se réduit sans supprimer les actions et mémorise uniquemen
     await act(async()=>root.render(<App/>));
     const query=label=>host.querySelector('[aria-label="'+label+'"]');
     expect(query("Réduire le menu")).not.toBeNull();
-    expect(host.querySelector(".brand-subtitle").textContent).toBe("V3.0.5");
+    expect(host.querySelector(".brand-subtitle").textContent).toBe("V3.0.6");
     expect(host.querySelector(".sophie-top .privacy-chip")).toBeNull();
     await act(async()=>query("Réduire le menu").click());
     expect(host.querySelector(".sophie-shell").classList.contains("nav-collapsed")).toBe(true);

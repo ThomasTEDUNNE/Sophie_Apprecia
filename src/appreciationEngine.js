@@ -23,12 +23,12 @@ function analyzeAppreciation(moyenne,activity,evaluation,attendance,periods=[],c
 }
 // Les notes déterminent le bilan et le conseil, pas un inventaire des moyennes.
 const OPENINGS={
- excellent:"Les résultats sont excellents sur cette période",
- veryGood:"Les résultats sont très bons dans l'ensemble",
- good:"Les résultats sont bons dans l'ensemble",
+ excellent:"Les résultats sont excellents",
+ veryGood:"Les résultats sont très bons",
+ good:"Les résultats sont bons",
  satisfactory:"Les résultats sont satisfaisants dans l'ensemble",
  fragile:"Les résultats restent fragiles",
- insufficient:"Les résultats restent insuffisants sur cette période",
+ insufficient:"Les résultats restent insuffisants",
  difficult:"Les résultats sont très insuffisants"
 };
 const BILANS={excellent:"Le bilan est excellent",veryGood:"Le bilan est très bon",good:"Le bilan est bon",satisfactory:"Le bilan est satisfaisant",fragile:"Le bilan reste fragile",insufficient:"Le bilan reste insuffisant",difficult:"Les difficultés restent importantes"};
@@ -38,14 +38,14 @@ const ADVICE={
  both:"Une reprise des notions étudiées et des activités réalisées permettra de progresser.",
  consolidate:"Il faut s'appuyer sur ces réussites pour progresser.",
  congratulate:"Félicitations, il faut poursuivre ainsi !",
- recover:"Il faut chercher à retrouver le niveau précédent.",
+ recover:"Il faut retrouver le niveau précédent.",
  continue:"Il convient de poursuivre dans cette voie.",
  activityConsolidate:"La reprise des activités réalisées permettra de progresser.",
  notionsConsolidate:"Une reprise des notions étudiées permettra de progresser."
 };
 const SHORT={notions:"Il faut reprendre les notions étudiées pour progresser.",activity:"Pour progresser, il faut reprendre les activités réalisées.",both:"Il faut reprendre les notions étudiées et les activités réalisées.",consolidate:"Il faut s'appuyer sur les réussites pour progresser.",congratulate:"Félicitations !",recover:"Il faut retrouver le niveau précédent.",continue:"Il convient de poursuivre dans cette voie.",activityConsolidate:"La reprise des activités aidera à progresser.",notionsConsolidate:"Il faut reprendre les notions étudiées pour progresser."};
 function selectWritingPlan(p){
- if(p.incomplete)return {opening:p.absent?"Aucune évaluation n'a été réalisée parmi celles dont le statut est renseigné. Le bilan ne pourra être complété qu'avec de nouveaux résultats.":"Trop peu de résultats sont disponibles pour apprécier les acquis. Le bilan devra être confirmé avec davantage de résultats.",advice:null,qualifier:null};
+ if(p.incomplete)return {opening:p.absent?"Aucune évaluation n’a été réalisée parmi celles dont le statut est renseigné. Il faudra attendre de nouveaux résultats.":"Le manque de résultats ne permet pas d’établir un bilan complet. Il faudra attendre de nouveaux résultats.",advice:null,qualifier:null};
  let opening=OPENINGS[p.level],finding=null,advice=null;
  if(p.weaker==="both"){finding="both";advice="both";}
  else if(p.focus==="evaluation"){finding=p.a>=14?"activityStrong":p.a<12?"both":"notions";advice=p.a<12?"both":"notions";}
@@ -72,8 +72,8 @@ function selectWritingPlan(p){
    else opening+=", "+wording[finding];
  }else if(!p.trend&&p.level==="satisfactory")opening+=", même si une marge de progression demeure";
  else if(!p.trend&&p.level==="fragile")opening+=" et doivent être améliorés";
- if(p.trend==="up")opening+=finding?" ; les progrès sont encourageants":p.overall<12?", mais les progrès sont encourageants":", en progression par rapport à la période précédente";
- else if(p.trend==="down")opening+=finding?" ; les résultats sont en baisse":", en baisse par rapport à la période précédente";
+ if(p.trend==="up")opening+=finding?", avec une évolution encourageante":p.overall<12?", mais les progrès sont encourageants":", en progression par rapport à la période précédente";
+ else if(p.trend==="down")opening+=finding?", malgré une baisse des résultats":", en baisse par rapport à la période précédente";
  const qualifier=p.absent?"les absences aux évaluations ne permettent pas un bilan complet":p.limited?"ce bilan reste à confirmer":null;
  return {opening,advice,qualifier,finding};
 }
@@ -87,10 +87,10 @@ function writeAppreciation(p){
  else if(domain&&p.overall<10)second="Il est nécessaire de reprendre "+domain+" pour progresser.";
  else if(domain&&p.overall<12)second="Il faut reprendre "+domain+" pour améliorer les résultats.";
  else if(plan.advice==="continue"&&p.overall>=16)second="Il faut poursuivre dans cette dynamique.";
- if(plan.qualifier)first+=" ; "+plan.qualifier;
+ if(plan.qualifier)first+=(first.includes(", mais ")?" et ":", mais ")+plan.qualifier;
  // Garder les constats et préférer un conseil court uniquement en cas de cumul.
- if(first.length+second.length+2>260)second=SHORT[plan.advice];
- if(first.length+second.length+2>260)first=first.replace(" par rapport à la période précédente","").replace("les absences aux évaluations invitent à nuancer ce bilan","les absences aux évaluations nuancent le bilan");
+ if(first.length+second.length+2>300)second=SHORT[plan.advice];
+ if(first.length+second.length+2>300)first=first.replace(" par rapport à la période précédente","").replace("les absences aux évaluations ne permettent pas un bilan complet","les absences nuancent le bilan");
  return first+". "+second;
 }
 export function generateAppreciation(moyenne,activity,evaluation,attendance,periods=[],context={}){

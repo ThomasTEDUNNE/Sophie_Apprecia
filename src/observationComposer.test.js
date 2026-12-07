@@ -67,13 +67,26 @@ test("bavardages et comportement sont sélectionnés explicitement, regroupés e
 test("les observations négatives modifient le conseil local plutôt que de contredire la conclusion",()=>{
  const base=generateAppreciation(15,15,15,100,[]);
  const plan=composeObservationPlan(base,["Bavardages"],true);
- expect(plan.text).toBe("Les résultats sont bons dans l'ensemble. Il faut maintenir ce niveau tout en limitant les bavardages en classe.");
+ expect(plan.text).toBe("Les résultats sont bons. Il faut poursuivre ainsi tout en limitant les bavardages.");
  expect(restoreObservationBase(plan.text,plan)).toEqual({base,intact:true});
  const mixed=composeObservationPlan(generateAppreciation(17,17,17,100,[]),["Travail sérieux","Bavardages"],true);
- expect(mixed.text).toContain("le sérieux dans le travail est à souligner");
+ expect(mixed.text).toContain("le travail est sérieux");
  expect(mixed.text).toContain("tout en limitant les bavardages");
  const low=composeObservationPlan(generateAppreciation(9,9,9,100,[]),["Bavardages","Comportement à revoir"],true);
  expect(low.text).toContain("reprendre les notions étudiées et les activités réalisées");
- expect(low.text).toContain("limiter les bavardages");
- expect(low.text).toContain("adopter une attitude plus adaptée");
+ expect(low.text).toContain("limitant les bavardages");
+ expect(low.text).toContain("le comportement doit être amélioré");
+ expect(low.text).toContain("Il est nécessaire de reprendre");
+});
+
+test("les félicitations ambiguës restent signalées sans invention ni perte du texte",()=>{
+ const base=generateAppreciation(6,6,6,100,[]);
+ const plan=composeObservationPlan(base,["Félicitations"],true);
+ expect(plan.text).toBe(base);
+ expect(plan.warning).toContain("Précisez le motif");
+ const down=generateAppreciation(13,13,13,100,[17,13]);
+ expect(composeObservationPlan(down,["Progrès observés"],true).warning).toContain("en baisse");
+ const plan2=composeObservationPlan(base,["Bavardages"],true);
+ expect(plan2.text).toContain("Une reprise approfondie");
+ expect(plan2.text).not.toContain(";");
 });

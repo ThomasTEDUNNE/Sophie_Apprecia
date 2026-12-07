@@ -67,7 +67,7 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigur
     if(plan.text.length>LIMIT){
       patch(item.id,{error:"Cette précision dépasserait 500 caractères. Texte précédent conservé."});return;
     }
-    patch(item.id,{tags:nextTags,text:plan.text,observationPlan:plan,edited:item.edited||!previous.intact,error:""});
+    patch(item.id,{tags:nextTags,text:plan.text,observationPlan:plan,edited:item.edited||!previous.intact,error:plan.warning||""});
   }
   async function getVariants(item,signal,force=false) {
     // Ne jamais transmettre text, note, tags, nom, moyenne ou objet ligne.
@@ -94,7 +94,7 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigur
       patch(item.id,{...extra,error:"Cette variante avec les précisions dépasse 500 caractères. Texte précédent conservé."});
       return false;
     }
-    patch(item.id,{...extra,text,observationPlan:plan,tone,generated:true,source:variant.source,edited:false});
+    patch(item.id,{...extra,text,observationPlan:plan,tone,generated:true,source:variant.source,edited:false,error:plan.warning||""});
     return true;
   }
   async function run(targets,useAI=true,collective=false,force=false) {

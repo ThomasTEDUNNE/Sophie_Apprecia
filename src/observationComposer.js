@@ -112,63 +112,78 @@ function integrateLocal(base,tags){
   const match=base.match(/^([^.!?]+)\. ([^.!?]+)[.!?]$/);
   if(!match||!tags.length)return null;
   let [,first,advice]=match;
-  const selected=new Set(tags),has=x=>selected.has(x);
+  const has=x=>tags.includes(x);
   const list=parts=>parts.length<2?(parts[0]||""):parts.slice(0,-1).join(", ")+" et "+parts[parts.length-1];
-  const positive=[];
-  if(has("Travail sérieux"))positive.push("le sérieux dans le travail");
-  if(has("Participation active"))positive.push("la participation en classe");
-  if(has("Autonomie"))positive.push("l'autonomie");
-  const needs=[];
-  if(has("Travail irrégulier"))needs.push("gagner en régularité");
-  if(has("Concentration à renforcer"))needs.push("être plus attentif en classe");
-  if(has("Bavardages"))needs.push("limiter les bavardages en classe");
-  if(has("Comportement à revoir"))needs.push("adopter une attitude plus adaptée en classe");
+  const positives=[];
+  if(has("Travail sérieux"))positives.push("le travail est sérieux");
+  if(has("Participation active"))positives.push("la participation en classe est appréciée");
+  if(has("Autonomie"))positives.push("l'autonomie est bonne");
+  const needs=[],actions=[];
+  if(has("Travail irrégulier")){
+    needs.push(has("Travail sérieux")?"le travail doit être plus régulier":"le travail manque de régularité");
+    actions.push(["gagner en régularité","gagnant en régularité"]);
+  }
+  if(has("Concentration à renforcer")){
+    needs.push("une meilleure attention en classe est nécessaire");
+    actions.push(["être plus attentif","étant plus attentif"]);
+  }
+  if(has("Bavardages")&&has("Comportement à revoir")){
+    needs.push("le comportement doit être amélioré, notamment en limitant les bavardages");
+    actions.push(["améliorer son comportement en limitant les bavardages","améliorant son comportement et en limitant les bavardages"]);
+  }else if(has("Bavardages")){
+    needs.push("les bavardages doivent être limités");
+    actions.push(["limiter les bavardages","limitant les bavardages"]);
+  }else if(has("Comportement à revoir")){
+    needs.push("le comportement doit être amélioré");
+    actions.push(["améliorer son comportement","améliorant son comportement"]);
+  }
   const praise=/^(?:Félicitations|Ces résultats méritent des félicitations)/i.test(advice);
   const continuing=/^(?:Il convient de poursuivre|Il faut poursuivre|Il est souhaitable de poursuivre)/.test(advice);
   const recover=/^Il faut (?:chercher à )?retrouver le niveau/.test(advice);
-  const resume=advice.match(/^(?:Une reprise (?:approfondie )?des |La reprise des )(notions étudiées et des activités réalisées|notions et des activités|notions étudiées|activités réalisées|activités)(?: permettra de progresser| aidera à progresser| est nécessaire pour progresser)$/);
-  const imperative=advice.match(/^(?:Pour progresser, il faut reprendre |Il faut reprendre |Il est nécessaire de reprendre )(les notions étudiées et les activités réalisées|les notions et les activités|les notions étudiées|les activités réalisées)(.*)$/);
+  const resume=/^(?:Une reprise |La reprise )/.test(advice);
+  const imperative=/^(?:Pour progresser, il faut reprendre |Il faut reprendre |Il est nécessaire de reprendre )/.test(advice);
   const success=/^Il faut s'appuyer sur (?:ces|les) réussites pour progresser$/.test(advice);
   if(!praise&&!continuing&&!recover&&!resume&&!imperative&&!success)return null;
-  if(positive.length)first+=" ; "+list(positive)+(positive.length===1?" est à souligner":" sont à souligner");
-  if(has("Progrès observés")&&!/progrès sont encourageants|en progression|progrès constatés/.test(first))first+=" ; les progrès constatés sont encourageants";
-  const explicitPraise=has("Félicitations");
-  if(needs.length){
-    if(praise||continuing){
-      if(praise||explicitPraise)first+=" ; ces résultats méritent des félicitations";
-      advice="Il faut maintenir ce niveau tout en "+list(needs.map(x=>x.replace(/^gagner/,"gagnant").replace(/^être/,"étant").replace(/^limiter/,"limitant").replace(/^adopter/,"adoptant")));
-    }else{
-      let action=advice;
-      if(resume){
-        const domain=resume[1].replace(" et des "," et les ");
-        action="reprendre "+(resume[0].includes("approfondie")?"en profondeur ":"")+"les "+domain;
-      }else if(imperative){
-        action="reprendre "+imperative[1]+imperative[2].replace(/ pour (?:progresser|améliorer les résultats)$/,"");
-      }else if(recover)action="retrouver le niveau précédent";
-      else if(success)action="s'appuyer sur ces réussites";
-      advice="Pour progresser, il faut "+list([action,...needs]);
-      if(explicitPraise)first+=" ; les félicitations sont méritées";
-    }
-  }else if(explicitPraise&&!praise){
-    first+=" ; les félicitations sont méritées";
+  const add=parts=>{if(parts.length)first+=" et "+list(parts);};
+  add(positives);
+  if(has("Progrès observés")&&!/progrès sont encourageants|en progression|progrès constatés|évolution encourageante/.test(first))add(["les progrès observés sont encourageants"]);
+  const explicitPraise=has("Félicitations")&&!praise;
+  if(needs.length&&(praise||continuing)){
+    // Conserver l'encouragement scolaire sans donner à penser que le comportement est satisfaisant.
+    advice=(praise||explicitPraise?"Félicitations pour ces résultats, mais il faut poursuivre ainsi":"Il faut poursuivre ainsi")+" tout en "+actions.map(a=>a[1]).join(" et en ");
+  }else{
+    if(needs.length)first+=(positives.length?", mais ":" et ")+list(needs);
+    if(explicitPraise)advice="Félicitations, "+advice[0].toLowerCase()+advice.slice(1);
   }
   const text=first+". "+advice+(praise&&!needs.length?"!":".");
   return {base,text,spans:[],compacted:true};
 }
+// Les sélections ambiguës sont conservées dans l'interface, mais les félicitations
+// non motivées ne sont pas ajoutées au bulletin avant précision de l'enseignant.
 export function composeObservationPlan(base,tags,allowBaseCompaction=false){
-  const integrated=allowBaseCompaction?integrateLocal(base,tags):null;
-  if(integrated&&integrated.text.length<=500)return integrated;
-  const normal=buildObservationPlan(base,tags);
-  // 300 est une cible rédactionnelle, 500 la limite individuelle.
-  if(normal.text.length<=300)return normal;
-  const compact=buildObservationPlan(base,tags,true);
-  if(compact.text.length<=300)return compact;
-  if(normal.text.length<=500)return normal;
-  if(compact.text.length<=500||!allowBaseCompaction)return compact;
-  const short=compactGeneratedBase(base);
-  if(short===base)return compact;
-  const shortened=buildObservationPlan(short,tags,true);
-  return {...shortened,base,compacted:true};
+  const original=String(base||"");
+  let selected=tags;
+  const warnings=[];
+  const low=/résultats (?:sont très insuffisants|restent (?:insuffisants|fragiles))|bilan reste (?:insuffisant|fragile)|difficultés (?:restent|importantes)|manque de résultats|aucune évaluation/i.test(original);
+  const down=/en baisse|baisse des résultats/i.test(original);
+  if(tags.includes("Félicitations")&&(low||down)&&!/félicitations/i.test(original)){
+    selected=selected.filter(t=>t!=="Félicitations");
+    warnings.push("Précisez le motif des félicitations dans le texte : les résultats sont fragiles, insuffisants, en baisse ou le bilan est incomplet. Le bouton reste sélectionné.");
+  }
+  if(tags.includes("Progrès observés")&&down)warnings.push("Les notes sont en baisse : précisez la nature des progrès observés si nécessaire.");
+  const finish=plan=>({...plan,warning:warnings.join(" ")});
+  const integrated=allowBaseCompaction?integrateLocal(original,selected):null;
+  if(integrated&&integrated.text.length<=500)return finish(integrated);
+  const normal=buildObservationPlan(original,selected);
+  if(normal.text.length<=300)return finish(normal);
+  const compact=buildObservationPlan(original,selected,true);
+  if(compact.text.length<=300)return finish(compact);
+  if(normal.text.length<=500)return finish(normal);
+  if(compact.text.length<=500||!allowBaseCompaction)return finish(compact);
+  const short=compactGeneratedBase(original);
+  if(short===original)return finish(compact);
+  const shortened=buildObservationPlan(short,selected,true);
+  return finish({...shortened,base:original,compacted:true});
 }
 export function composeObservations(base,tags){return composeObservationPlan(base,tags).text;}
 export function restoreObservationBase(text,plan){
