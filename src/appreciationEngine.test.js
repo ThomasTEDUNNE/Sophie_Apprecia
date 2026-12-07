@@ -39,3 +39,10 @@ test("les calculs et les statuts historiques sont inchangés",()=>{
   expect(rows[0]).toMatchObject({Nom:"FICTIF A","Moy. T1":"12,00","Moy. T2":"14,00","Moy Evaluation":"14,50","Moy Activités":"—","% Présence":"67 %",Moyenne:"14,00"});
   expect(rows[1]).toMatchObject({"Moy Evaluation":"0,00","Moy Activités":"—","% Présence":"100 %",Moyenne:"0,00"});
 });
+
+test("une moyenne officielle élevée ne masque pas un domaine renseigné en retrait",()=>{
+  expect(generateAppreciation(18,null,8,100,[18])).toContain("Les évaluations sont en retrait");
+  expect(generateAppreciation(18,null,8,100,[18])).not.toContain("Félicitations");
+  expect(generateAppreciation(18,12,12,100,[18])).toContain("Les évaluations et les activités sont en retrait");
+  expect(generateAppreciation(8,18,null,100,[8])).toContain("Les activités renseignées sont mieux réussies");
+});

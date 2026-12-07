@@ -12,9 +12,14 @@ function analyzeAppreciation(moyenne,activity,evaluation,attendance,periods=[],c
   const incomplete=overall===null||(attendance===0&&e===null&&a===null);
   const gap=e!==null&&a!==null?Math.abs(e-a):null;
   const focus=gap!==null&&gap>=3&&Math.min(e,a)<14?(e<a?"evaluation":"activity"):null;
+  // La moyenne officielle et les catégories renseignées peuvent couvrir des périmètres différents.
+  const behind=x=>x!==null&&overall!==null&&x<14&&overall-x>=3;
+  const ahead=x=>x!==null&&overall!==null&&x>=14&&x-overall>=3;
+  const weaker=behind(e)&&behind(a)?"both":behind(e)?"evaluation":behind(a)?"activity":null;
+  const stronger=ahead(e)&&ahead(a)?"both":ahead(e)?"evaluation":ahead(a)?"activity":null;
   const single=e!==null&&a===null?"evaluation":a!==null&&e===null?"activity":null;
   const limited=known.length===0&&context.noted===1;
-  return {overall,e,a,trend,level,absent,incomplete,focus,single,limited};
+  return {overall,e,a,trend,level,absent,incomplete,focus,single,limited,weaker,stronger};
 }
 function writeAppreciation(p){
   const labels={excellent:"Excellents résultats",veryGood:"De très bons résultats",good:"De bons résultats",satisfactory:"Des résultats satisfaisants",fragile:"Des résultats encore fragiles",insufficient:"Des résultats insuffisants",difficult:"Des difficultés importantes"};
@@ -32,6 +37,14 @@ function writeAppreciation(p){
   }else if(p.focus==="activity"){
     parts.push(p.e>=16?"Les évaluations constituent un point fort.":"Les évaluations sont mieux réussies que les activités.");
     parts.push("Reprendre les activités réalisées pour consolider les acquis.");
+  }else if(p.weaker){
+    const domain=p.weaker==="both"?"Les évaluations et les activités":p.weaker==="evaluation"?"Les évaluations":"Les activités";
+    parts.push(domain+" sont en retrait.");
+    parts.push(p.weaker==="activity"?"Reprendre les activités réalisées.":"Revoir le cours et les exercices corrigés.");
+  }else if(p.stronger){
+    const domain=p.stronger==="both"?"Les évaluations et les activités renseignées":p.stronger==="evaluation"?"Les évaluations renseignées":"Les activités renseignées";
+    parts.push(domain+" sont mieux réussies.");
+    parts.push("Poursuivre la consolidation des acquis.");
   }else if(p.overall>=16&&p.trend!=="down"&&!p.absent&&!p.limited){
     parts.push("Félicitations pour ces résultats, à poursuivre !");
   }else if(p.overall>=14&&p.trend!=="down"){
