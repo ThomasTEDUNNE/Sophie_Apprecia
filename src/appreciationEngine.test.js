@@ -21,8 +21,8 @@ test("comparaison exhaustive : déterminisme, confidentialité et limite Pronote
   expect(totalNew/count).toBeLessThanOrEqual(300);
 });
 test("les seuils et les conseils suivent les résultats, sans supposer la nature théorique des évaluations",()=>{
-  expect(generateAppreciation(11,12,10,100,[8,11])).toContain("progrès encourageants");
-  expect(generateAppreciation(12,12,12,100,[16,12])).toContain("un recul");
+  expect(generateAppreciation(11,12,10,100,[8,11])).toContain("progrès sont encourageants");
+  expect(generateAppreciation(12,12,12,100,[16,12])).toContain("en baisse");
   expect(generateAppreciation(18,19,17,100,[])).toContain("félicitations");
   expect(generateAppreciation(17,16,19,100,[])).not.toMatch(/reprendre/i);
   expect(generateAppreciation(13,18,8,100,[])).toMatch(/reprise des notions étudiées|reprendre les notions étudiées/);

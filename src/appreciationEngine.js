@@ -71,8 +71,8 @@ function selectWritingPlan(p){
    else opening+=", "+wording[finding];
  }else if(!p.trend&&p.level==="satisfactory")opening+=", même si une marge de progression demeure";
  else if(!p.trend&&p.level==="fragile")opening+=", mais une amélioration reste possible";
- if(p.trend==="up")opening+=finding||p.overall<12?", avec des progrès encourageants":", en progression par rapport à la période précédente";
- else if(p.trend==="down")opening+=", avec un recul par rapport à la période précédente";
+ if(p.trend==="up")opening+=finding?" ; les progrès sont encourageants":p.overall<12?", mais les progrès sont encourageants":", en progression par rapport à la période précédente";
+ else if(p.trend==="down")opening+=finding?" ; les résultats sont en baisse":", en baisse par rapport à la période précédente";
  const qualifier=p.absent?"les absences aux évaluations invitent à nuancer ce bilan":p.limited?"ce bilan reste à confirmer":null;
  return {opening,advice,qualifier,finding};
 }
