@@ -15,7 +15,7 @@ function AppreciationExample(){
   const example=examples.find(x=>x.key===tone);
   return <section className="ai-example student-card" aria-label="Exemple fictif d’appréciation"><header className="ai-example-header"><div><strong>Exemple fictif · Élève A</strong><small>Choisissez une tonalité pour voir un exemple de reformulation.</small></div><div className="tones" aria-label="Tonalité de démonstration">{examples.map(x=><button type="button" key={x.key} className={"tone "+(x.key==="local"?"sophie-local":x.key)} aria-label={x.label+" (exemple)"} aria-pressed={tone===x.key} onClick={()=>setTone(x.key)}>{x.icon?<Icon name={x.icon}/>:<img src={process.env.PUBLIC_URL+"/sophie-logo.svg"} alt=""/>}<span>{x.label}</span></button>)}</div></header><div className="ai-example-text" role="status">{example.text}</div><small>Exemple sans appel IA.</small></section>;
 }
-export default function AISettings({config,setConfig}){
+export default function AISettings({config,setConfig,onContinue,continueLabel}){
   const [busy,setBusy]=useState(false),[status,setStatus]=useState(""),[show,setShow]=useState(false);
   const [retry,setRetry]=useState(0),[failed,setFailed]=useState(false);
   const controller=useRef(null);
@@ -34,8 +34,8 @@ export default function AISettings({config,setConfig}){
       try{
         const selected=await autoConnect({provider:providerId,key,model:""},abort.signal);
         if(abort.signal.aborted)return;
+        setBusy(false);setStatus("Connexion réussie : "+selected);
         setConfig(old=>old.provider===providerId&&old.key===key?{...old,model:selected}:old);
-        setStatus("Connexion réussie : "+selected);
       }catch(e){if(!abort.signal.aborted){setFailed(true);setStatus(e.message||"Connexion impossible.");}}
       finally{if(!abort.signal.aborted)setBusy(false);}
     },900);
@@ -69,7 +69,7 @@ export default function AISettings({config,setConfig}){
     <label>Clé API personnelle<div className="key-line"><input disabled={busy} autoComplete="off" spellCheck={false} type={show?"text":"password"} value={config.key} placeholder="Collez votre clé API — validation automatique" onChange={e=>update({key:e.target.value.trim(),model:"",approved:false})}/><button type="button" onClick={()=>setShow(v=>!v)}>{show?"Masquer":"Afficher"}</button></div></label>
     
     <div className="ai-buttons">{config.key.trim()&&<>{failed&&!config.model&&<button className="primary" disabled={busy} onClick={()=>{setFailed(false);setRetry(n=>n+1);}}>Réessayer la connexion</button>}<button disabled={busy} onClick={()=>update({key:"",model:"",approved:false})}>Effacer la clé</button></>}</div>
-    {config.model&&config.key.trim()&&<p className="ai-connection-ok" role="status">✓ IA personnelle opérationnelle · {config.model}</p>}
+    {chooseRoute(config)==="personal"&&<><p className="ai-connection-ok" role="status">✓ IA personnelle opérationnelle · {config.model}</p>{onContinue&&<button type="button" className="primary ai-continue" onClick={onContinue}>{continueLabel||"Continuer"} →</button>}</>}
     {status&&!config.model&&<p role="status">{status}</p>}</div>
     {busy&&createPortal(<div className="humanize-loading" role="dialog" aria-modal="true" aria-labelledby="ai-connection-title"><div className="humanize-loading-card"><img className="loading-logo" src={process.env.PUBLIC_URL+"/sophie-logo.svg"} alt="SOPHIE"/><div className="loading-spinner" aria-hidden="true"/><h2 id="ai-connection-title">{config.key.trim()?"Configuration automatique de "+provider.name:"Vérification du Humaniseur intégré"}</h2><p role="status">{status}</p><p className="loading-help">Le test utilise une appréciation fictive, jamais les données de la classe.</p><button autoFocus onClick={cancel}>Annuler</button></div></div>,document.body)}
     <p className="ai-short-privacy">Clé conservée uniquement pendant cette session. Utilisez une IA externe seulement avec l’autorisation de votre établissement. L’offre gratuite Gemini peut réutiliser les textes transmis.</p>

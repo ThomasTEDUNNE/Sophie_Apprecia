@@ -511,3 +511,8 @@ html{scrollbar-gutter:stable}
   .config-panel .config-pane-header{grid-template-rows:auto auto}
 }
 @media(max-width:700px){.config-panel .config-split{display:grid}}
+
+/* V2.5.7 : état IA explicite dans l’atelier. */
+.ai-active-label{display:inline-flex;align-items:center;color:#246e5a;font-size:.78rem;font-weight:650;white-space:nowrap}
+.ai-continue{align-self:flex-start}
+.sophie-main>[hidden]{display:none!important}

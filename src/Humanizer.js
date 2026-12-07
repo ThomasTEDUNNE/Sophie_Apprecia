@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { LIMIT, localVariant, humanizeGeneratedTemplate } from "./humanizerService";
-import {DEFAULT_AI,chooseRoute,personalBatch,autoConnect} from "./personalAI";
+import {DEFAULT_AI,PROVIDERS,chooseRoute,personalBatch,autoConnect} from "./personalAI";
 import "./glass.css";
 
 const modes = [
@@ -35,7 +35,6 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigur
   useEffect(()=>{onItems?.(items);},[items,onItems]);
   const [filter,setFilter]=useState("all");
   const [external,setExternal]=useState("");
-  const [mode,setMode]=useState("local");
   const [busy,setBusy]=useState(false);
   const [progress,setProgress]=useState({done:0,total:0,ready:0,stage:""});
   const [bulkLoading,setBulkLoading]=useState(false);
@@ -54,7 +53,9 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigur
   const readyCount=items.filter(allTonesReady).length;
   const incomplete=items.filter(item=>!isCopied(item)&&!allTonesReady(item));
   const retryCount=incomplete.filter(item=>item.variants!==null).length;
-  const canBatch=chooseRoute(ai)==="personal";
+  const routeNow=chooseRoute(ai);
+  const canBatch=routeNow==="personal";
+  const providerName=PROVIDERS.find(p=>p.id===ai.provider)?.name||"IA personnelle";
   const hasAttempted=items.some(item=>item.variants!==null);
   const patch=(id,change)=>setItems(prev=>prev.map(i=>i.id===id?{...i,...change}:i));
   const addLocal=(base,item)=>[base.trim(),...item.tags.map(t=>observations.find(o=>o[0]===t)?.[1]).filter(p=>p&&!base.includes(p))].filter(Boolean).join(" ");
@@ -106,7 +107,6 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigur
       if(!window.confirm("Autorisez-vous l’envoi des formulations génériques issues des règles au service "+(route==="personal"?ai.provider:"historique")+" ? Les identités, notes brutes et précisions restent locales. Cet usage doit être autorisé par votre établissement."))return;
       setExternal(destination);
     }
-    setMode(route==="local"?"local":"ia");
     pending.current=true;setBusy(true);setBulkLoading(collective&&route!=="local");setNotice("");
     setProgress({done:0,total:work.length,ready:0,stage:route==="personal"?"Préparation du fournisseur IA":route==="integrated"?"Connexion au Humaniseur historique":"Reformulation locale"});
     const abort=new AbortController();controller.current=abort;
@@ -210,16 +210,16 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigur
     <div className="progress-track" role="progressbar" aria-label="Appréciations copiées" aria-valuenow={copiedCount} aria-valuemax={items.length}><span style={{width:100*copiedCount/Math.max(1,items.length)+"%"}}/></div>
     <div className="humanizer-toolbar">
       <div className="action-group">
-        {canBatch?<><button className="primary" disabled={busy||copyBusy||!incomplete.length} onClick={()=>run(incomplete,true,true)}><Icon name="sparkle"/> {hasAttempted?"Relancer les élèves incomplets ("+incomplete.length+")":"Humaniser la classe (IA)"}</button>
-        <button disabled={busy||copyBusy||items.every(isCopied)} onClick={()=>run(items.filter(i=>!isCopied(i)),false)}>SOPHIE (Local)</button></>:<div className="batch-hint"><span>Reformulation individuelle disponible. Le traitement par lots nécessite une IA personnelle.</span>{onConfigure&&<button type="button" disabled={busy||copyBusy} onClick={onConfigure}>Configurer une IA (facultatif)</button>}</div>}
+        {canBatch?<><span className="ai-active-label" role="status" title={ai.model}>✓ {providerName} connecté</span><button className="primary" disabled={busy||copyBusy||!incomplete.length} onClick={()=>run(incomplete,true,true)}><Icon name="sparkle"/> {hasAttempted?"Relancer les élèves incomplets ("+incomplete.length+")":"Humaniser la classe (IA)"}</button>
+        <button disabled={busy||copyBusy||items.every(isCopied)} onClick={()=>run(items.filter(i=>!isCopied(i)),false)}>SOPHIE (Local)</button></>:<div className="batch-hint"><span>{ai.key.trim()?"Clé IA non validée. Terminez sa configuration pour activer le traitement par lots.":"Aucune clé IA active dans cette session. Reformulation individuelle disponible."}</span>{onConfigure&&<button type="button" disabled={busy||copyBusy} onClick={onConfigure}>Configurer une IA (facultatif)</button>}</div>}
         {busy&&<button onClick={()=>controller.current?.abort()}>Arrêter</button>}
       </div>
       <div className="humanizer-filters filter-group" aria-label="Filtrer les élèves">{[["all","Tous"],["todo","À copier"],["done","Copiés"],["retry","IA incomplète"]].map(([key,label])=><button key={key} aria-pressed={filter===key} className={filter===key?"selected":""} onClick={()=>setFilter(key)}>{label}</button>)}</div>
     </div>
-    <details className="privacy-details"><summary>Options · {mode==="ia"?"IA externe (sur autorisation)":"Local sans IA"} · Confidentialité</summary>
+    <details className="privacy-details"><summary>Options · {canBatch?providerName+" connecté":routeNow==="integrated"?"Humaniseur intégré (individuel)":"SOPHIE Local"} · Confidentialité</summary>
       <div className="compact-settings"><label><input type="checkbox" checked={autoScroll} onChange={e=>setAutoScroll(e.target.checked)}/> Défilement automatique</label><label><input type="checkbox" checked={compact} onChange={e=>setCompact(e.target.checked)}/> Mode compact</label></div>
       <p>Les données nominatives et observations restent locales. Seules les formulations génériques du moteur de règles peuvent être transmises à l’ancien Humaniseur IA. Même dérivées des résultats, elles peuvent rester des données personnelles : utilisez ce service uniquement si votre établissement l’autorise.</p>
-      <div className="diagnostic-actions"><button disabled={busy} onClick={()=>{setMode("local");setExternal("");cache.current.clear();}}>Retirer l’autorisation IA</button></div>
+      <div className="diagnostic-actions"><button disabled={busy} onClick={()=>{setExternal("");cache.current.clear();}}>Retirer l’autorisation IA</button></div>
     </details>
     <div role="status" className="live-status">{busy?"Reformulation : "+progress.done+" / "+progress.total:notice}{copiedCount===items.length&&items.length>0?" Toutes les appréciations ont été copiées.":""}</div>
     {visible.map(item=>{
