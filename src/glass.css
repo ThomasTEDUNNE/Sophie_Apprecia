@@ -489,3 +489,25 @@ html{scrollbar-gutter:stable}
 .ai-advanced label{display:block;margin:10px 0}
 .ai-advanced button{font-size:.8rem}
 @media(max-width:1100px){.ai-settings-layout{grid-template-columns:minmax(0,1fr)}}
+
+/* V2.5.6 : commandes intégrées aux tableaux, avec en-têtes alignés. */
+.config-panel .config-split{margin-top:8px}
+.config-panel .config-pane-header{display:grid;grid-template-rows:24px minmax(32px,auto);gap:5px;margin:0 0 8px;flex-shrink:0;min-width:0}
+.config-panel .config-pane-header .section-heading{height:auto;min-height:0;margin:0;gap:6px;flex-wrap:wrap}
+.config-pane-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;font-size:.81rem}
+.config-pane-tools label{display:inline-flex;align-items:center;gap:6px;margin:0}
+.config-pane-tools input[type=checkbox]{margin:0;flex-shrink:0}
+.config-pane-tools input[type=number]{width:54px;padding:5px 6px;font-size:.8rem}
+.config-pane-tools button{padding:6px 9px;font-size:.8rem;min-height:32px}
+.config-pane-tools .hide-ignored{min-height:32px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#ffffffa8}
+.config-pane-tools .first-student-control{white-space:nowrap}
+@media(min-width:1001px){
+  .config-panel .config-pane-header{grid-template-rows:24px minmax(32px,auto);min-height:61px}
+}
+@media(max-width:1000px){
+  .config-panel .config-split{grid-template-columns:minmax(0,1fr)}
+  .config-panel .config-right{grid-row:1}
+  .config-panel .config-left .vertical-config,.config-panel .config-right .raw-preview{height:clamp(200px,45dvh,420px)}
+  .config-panel .config-pane-header{grid-template-rows:auto auto}
+}
+@media(max-width:700px){.config-panel .config-split{display:grid}}
