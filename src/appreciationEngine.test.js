@@ -51,7 +51,7 @@ test("une moyenne officielle élevée ne masque pas un domaine renseigné en ret
 
 test("les conseils restent universels sans présumer du type d'évaluation ni de travail",()=>{
   expect(generateAppreciation(13,18,8,100,[])).not.toMatch(/exercices corrigés|progresser en évaluation|progresser dans les évaluations/);
-  expect(generateAppreciation(13,8,18,100,[])).toContain("Reprendre les activités réalisées");
+  expect(generateAppreciation(13,8,18,100,[])).toContain("reprendre les activités réalisées");
   expect(generateAppreciation(18,null,8,100,[18])).toContain("reprendre les notions étudiées pour progresser.");
 });
 
