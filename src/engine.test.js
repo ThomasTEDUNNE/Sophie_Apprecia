@@ -10,7 +10,7 @@ test("CSV français, guillemets, prénom distinct, zéro et données manquantes"
   expect(rows[0]["Moy Activités"]).toBe("—");
   expect(rows[1]["Moy Activités"]).toBe("0,00");
   expect(rows[2].Moyenne).toBe("—");
-  expect(rows[2]["Appréciation"]).toMatch(/Trop peu/);
+  expect(rows[2]["Appréciation"]).toMatch(/Le manque de résultats/);
   rows.forEach(r=>expect(r["Appréciation"]).not.toContain(r.Nom));
 });
 test("barèmes, coefficients et statuts",()=>{
