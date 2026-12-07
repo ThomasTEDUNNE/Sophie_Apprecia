@@ -34,3 +34,10 @@ test("grille complète par classes d'équivalence textuelles : profils, trois to
  expect(logical).toBe(20736000);
  expect(executed).toBe(unique.size*128);
 },30000);
+
+test("la composition compacte conserve les observations avant un éventuel refus de longueur",()=>{
+ const base="Des résultats satisfaisants. "+ "A".repeat(165)+". Reprendre les notions étudiées pour progresser.";
+ const plan=composeObservationPlan(base,["Travail sérieux","Participation active"]);
+ expect(plan.text).toContain("Travail sérieux et participation active à souligner.");
+ expect(restoreObservationBase(plan.text,plan)).toEqual({base,intact:true});
+});

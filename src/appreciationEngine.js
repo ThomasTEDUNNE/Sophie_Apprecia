@@ -45,18 +45,18 @@ function selectWritingPlan(p){
   const a=band(p.a),e=band(p.e);
   // Un domaine en retrait doit rester explicite, même si la moyenne officielle est élevée.
   if(p.weaker==="both"){
-    finding={kind:"clause",text:"les évaluations et les activités sont en retrait",relation:"contrast"};
+    finding={kind:"clause",text:"les évaluations et les activités sont en retrait",relation:p.overall>=14?"contrast":"separate"};
     advice="both";
   }else if(p.focus==="evaluation"){
-    if(p.a>=14)finding={kind:"nominal",text:a.fragment+" dans les activités",relation:p.overall<12?"despite":"with"};
-    else finding={kind:"clause",text:"les activités sont mieux réussies que les évaluations"+(p.a<12?", mais restent fragiles":""),relation:"separate"};
+    if(p.a>=14)finding={kind:"pair",first:a.fragment+" dans les activités",second:"les résultats dans les évaluations "+e.predicate,relation:p.overall<12?"despite":"with"};
+    else finding={kind:"clause",text:"les résultats dans les activités "+a.predicate+" et ceux des évaluations sont encore plus faibles",relation:"separate"};
     advice="notions";
   }else if(p.focus==="activity"){
-    finding={kind:"clause",text:"les résultats dans les activités "+a.predicate,relation:p.overall>=12&&p.a<12?"contrast":"separate"};
+    finding=p.e>=14?{kind:"pair",first:e.fragment+" dans les évaluations",second:"les résultats dans les activités "+a.predicate,relation:p.overall<12?"despite":"with"}:{kind:"clause",text:"les résultats dans les activités "+a.predicate+" et sont en retrait par rapport aux évaluations",relation:"separate"};
     advice="activity";
   }else if(p.weaker){
     const domain=p.weaker==="evaluation"?"évaluations":"activités";
-    finding={kind:"clause",text:"les résultats dans les "+domain+" "+(p.weaker==="evaluation"?e:a).predicate,relation:"contrast"};
+    finding={kind:"clause",text:"les résultats dans les "+domain+" "+(p.weaker==="evaluation"?e:a).predicate,relation:p.overall>=14?"contrast":"separate"};
     advice=p.weaker==="activity"?"activity":"notions";
   }else if(p.stronger){
     const domain=p.stronger==="both"?"les évaluations et les activités":p.stronger==="evaluation"?"les évaluations":"les activités";
@@ -71,6 +71,13 @@ function selectWritingPlan(p){
     advice="both";
   }else if(p.single==="activity")advice="activityConsolidate";
   else advice="notionsConsolidate";
+  // Quand les deux domaines sont du même niveau, une formulation commune
+  // rend les activités visibles sans répéter la moyenne générale.
+  if(!finding&&a&&e&&a.min===e.min&&a.min===band(p.overall).min&&!p.trend){
+    opening+=", aussi bien dans les évaluations que dans les activités";
+  }else if(!finding&&a&&e&&p.overall>=14&&p.a>=14&&p.e>=14&&Math.abs(p.a-p.e)>=3){
+    finding={kind:"nominal",text:(p.a>p.e?a.fragment+" dans les activités":e.fragment+" dans les évaluations"),relation:"with"};
+  }
   return {opening:opening+".",finding,advice,qualifier:p.absent?"Bilan à nuancer : des évaluations signalées comme absentes.":p.limited?"Bilan à confirmer avec davantage de résultats.":null,trend:p.trend};
 }
 const ADVICE={
@@ -86,13 +93,21 @@ const ADVICE={
 function renderFinding(opening,finding,trend){
   if(!finding)return opening;
   const head=opening.replace(/\.$/,"");
+  // Un bilan nominal évite de répéter « résultats » dans la même proposition.
+  const shortHead=head.replace(/^Excellents résultats$/,"Un excellent bilan").replace(/^De très bons résultats$/,"Un très bon bilan").replace(/^De bons résultats$/,"Un bon bilan").replace(/^Des résultats satisfaisants$/,"Un bilan satisfaisant").replace(/^Des résultats encore fragiles$/,"Un bilan fragile").replace(/^Des résultats insuffisants$/,"Un bilan insuffisant");
+  const nominalSentence=s=>cap(s.replace(/^d'excellents/,"Excellents"));
+  if(finding.kind==="pair"){
+    if(!trend&&finding.relation==="with")return shortHead+" : "+finding.first+", mais "+finding.second+".";
+    if(!trend&&finding.relation==="despite")return shortHead+", malgré "+finding.first+". "+cap(finding.second)+".";
+    return opening+" "+nominalSentence(finding.first)+", mais "+finding.second+".";
+  }
   // Une ouverture déjà enrichie d'une évolution ne reçoit pas une seconde proposition longue.
   if(finding.kind==="nominal"){
-    if(!trend&&finding.relation==="with")return head+", avec "+finding.text+".";
-    if(!trend&&finding.relation==="despite")return head+", malgré "+finding.text+".";
+    if(!trend&&finding.relation==="with")return shortHead+", avec "+finding.text+".";
+    if(!trend&&finding.relation==="despite")return shortHead+", malgré "+finding.text+".";
     return opening+" "+cap(finding.text.replace(/^d'excellents/,"Excellents"))+".";
   }
-  if(!trend&&finding.relation==="contrast")return head+", mais "+finding.text+".";
+  if(!trend&&finding.relation==="contrast")return shortHead+", mais "+finding.text+".";
   return opening+" "+cap(finding.text)+".";
 }
 function writeAppreciation(p){
@@ -103,7 +118,7 @@ function writeAppreciation(p){
   let text=parts.join(" ");
   if(text.length>300){
     // Le constat et le conseil ne sont jamais tronqués ; raccourcir seulement les formules de liaison.
-    text=text.replace(/ par rapport à la période précédente/g,"").replace(/Bilan à nuancer : des évaluations signalées comme absentes\./g,"Bilan à nuancer : évaluations non réalisées.");
+    text=text.replace(/ par rapport à la période précédente/g,"").replace(/Bilan à nuancer : des évaluations signalées comme absentes\./g,"Bilan à nuancer : évaluations non réalisées.").replace(/Reprendre les notions étudiées et les activités réalisées pour progresser\./g,"Reprendre les notions et les activités pour progresser.");
   }
   return text;
 }

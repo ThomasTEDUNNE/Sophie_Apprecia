@@ -10,7 +10,7 @@ export const observations=[
   ["Félicitations","Félicitations !"]
 ];
 const order=observations.map(([label])=>label);
-function observationParts(base,tags){
+function observationParts(base,tags,compact=false){
   const selected=new Set(tags),positives=[],needs=[];
   const normalized=String(base||"").toLowerCase();
   if(selected.has("Travail sérieux")&&selected.has("Travail irrégulier"))needs.push("Le travail est sérieux, mais gagnerait à être plus régulier.");
@@ -24,15 +24,27 @@ function observationParts(base,tags){
   if(positive&&needs.length)needs[0]="Toutefois, "+needs[0][0].toLowerCase()+needs[0].slice(1);
   const progress=selected.has("Progrès observés")&&!/progrès encourageants|progrès constatés|en progression/.test(normalized)?"Les progrès constatés sont encourageants.":"";
   const closing=selected.has("Félicitations")&&!/félicitations/.test(normalized)?"Félicitations !":"";
-  return {body:[positive,...needs,progress].filter(Boolean).join(" "),closing};
+  let body=[positive,...needs,progress].filter(Boolean).join(" ");
+  if(compact){
+    body=body.replace(/ est à souligner\.| sont à souligner\.| est appréciée\./g," à souligner.")
+      .replace(/Un travail sérieux/g,"Travail sérieux").replace(/Une participation active/g,"Participation active").replace(/Une bonne autonomie/g,"Bonne autonomie")
+      .replace(/, une participation active/g,", participation active").replace(/ et une participation active/g," et participation active")
+      .replace(/, une bonne autonomie/g,", bonne autonomie").replace(/ et une bonne autonomie/g," et bonne autonomie")
+      .replace(/Toutefois, le travail est sérieux, mais gagnerait à être plus régulier\./g,"Travail sérieux, mais à régulariser.")
+      .replace(/Le travail est sérieux, mais gagnerait à être plus régulier\./g,"Travail sérieux, mais à régulariser.")
+      .replace(/(?:Toutefois, le|Le) travail gagnerait à être plus régulier\./g,"Davantage de régularité est nécessaire.")
+      .replace(/(?:Toutefois, une|Une) meilleure concentration (?:aiderait à progresser|contribuerait également aux progrès)\./g,"Concentration à renforcer.")
+      .replace(/Les progrès constatés sont encourageants\./g,"Progrès encourageants.");
+  }
+  return {body,closing};
 }
 // On ne découpe que les conseils et conclusions clairement identifiés.
 // Une formulation libre ou atypique est conservée intégralement.
 const adviceStart=/^(?:Reprendre |La reprise |Poursuivre |Il convient de |Il faut |Une dynamique à poursuivre|Félicitations)/;
-export function composeObservationPlan(base,tags){
+function buildObservationPlan(base,tags,compact=false){
   const original=String(base||"");
   if(!tags.length)return {base:original,text:original,spans:[]};
-  const {body,closing}=observationParts(original,tags);
+  const {body,closing}=observationParts(original,tags,compact);
   let text=original,spans=[];
   if(body){
     // Chercher une phrase finale autonome, y compris les variantes locales et IA reconnues.
@@ -51,6 +63,10 @@ export function composeObservationPlan(base,tags){
     text+=insert;spans.push(insert);
   }
   return {base:original,text,spans};
+}
+export function composeObservationPlan(base,tags){
+  const normal=buildObservationPlan(base,tags);
+  return normal.text.length<=300?normal:buildObservationPlan(base,tags,true);
 }
 export function composeObservations(base,tags){return composeObservationPlan(base,tags).text;}
 export function restoreObservationBase(text,plan){
