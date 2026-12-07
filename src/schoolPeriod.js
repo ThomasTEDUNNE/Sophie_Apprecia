@@ -39,5 +39,8 @@ export function safePeriodVariant(text,period,original){
   for(const re of [up,down])if(re.test(a)!==re.test(b))return false;
   if(irregular.test(a)&&!irregular.test(b))return false;
   if(stable.test(a)&&!irregular.test(a)&&!stable.test(b))return false;
+  // Validation lexicale conservatrice : une variante douteuse revient au moteur local.
+  const levels=[/\bexcellent\w*/,/\btres bon\w*/,/\bbon\w*/,/\bsatisfais\w*/,/\bfragil\w*/,/\btres insuffis\w*/,/\binsuffis\w*/];
+  for(const re of levels)if(re.test(a)!==re.test(b))return false;
   return true;
 }

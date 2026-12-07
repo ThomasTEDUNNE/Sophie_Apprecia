@@ -122,19 +122,20 @@ function writeFinal(p){
   if(p.annual){
     const {values,mean,delta}=p.annual;
     const desc=annualLevel(mean), firstValue=values[0], mid=values[1];
+    const year=desc==="très bonne"?"Une très bonne année":desc==="bonne"?"Une bonne année":"Une année "+desc;
     const up=delta>=2,down=delta<=-2;
     const rebound=values.length===3&&mid-firstValue<=-2&&p.overall-mid>=2;
     const reversal=values.length===3&&mid-firstValue>=2&&p.overall-mid<=-2;
     const regular=Math.max(...values)-Math.min(...values)<2;
     const annualContrast=annualLevel(p.overall)!==desc;
-    if(reversal&&up)first="Une année "+desc+", marquée par une progression malgré un recul au dernier trimestre";
-    else if(rebound&&down)first="Une année "+desc+", avec une baisse d’ensemble malgré un rebond au dernier trimestre";
-    else if(reversal||rebound)first="Une année "+desc+" mais irrégulière, "+(reversal?"avec un recul au dernier trimestre":"avec un regain au dernier trimestre");
-    else if(up)first="Une année "+desc+", marquée par une progression des résultats";
-    else if(down)first="Une année "+desc+", marquée par une baisse des résultats";
-    else if(regular)first="Une année "+desc+", avec des résultats réguliers";
-    else first="Une année "+desc+", avec des résultats fluctuants";
-    if(annualContrast)first+=". Les résultats sont "+level+" en cette fin d’année";
+    if(reversal&&up)first=year+", marquée par une progression malgré un recul au dernier trimestre";
+    else if(rebound&&down)first=year+", avec une baisse d’ensemble malgré un rebond au dernier trimestre";
+    else if(reversal||rebound)first=year+" mais irrégulière, "+(reversal?"avec un recul au dernier trimestre":"avec un regain au dernier trimestre");
+    else if(up)first=year+", marquée par une progression des résultats";
+    else if(down)first=year+", marquée par une baisse des résultats";
+    else if(regular)first=year+", avec des résultats réguliers";
+    else first=year+", avec des résultats fluctuants";
+    if(annualContrast)first=up&&!reversal?first.replace("progression des résultats","progression qui aboutit à de "+level+" résultats en fin d’année"):first+". Les résultats sont "+level+" en cette fin d’année";
   }else{
     first="Les résultats sont "+level+" pour "+periodName(p.period);
     if(p.trend==="up")first+=", en progression par rapport à la période précédente";

@@ -63,7 +63,7 @@ test("bilan annuel et niveau courant, trajectoires inverses et historique incomp
  expect(gen([8,17,14])).toMatch(/progression malgré un recul/);
  expect(gen([18,9,10])).toMatch(/année satisfaisante.*baisse.*fragiles/);
  expect(gen([null,14,16])).not.toMatch(/Une année/);
- expect(gen([16,16])).toMatch(/année très bonne.*réguliers/);
+ expect(gen([16,16])).toMatch(/très bonne année.*réguliers/);
  expect(gen([10,13,16],true)).toMatch(/année prochaine/);
  const p={final:true,continues:false};
  const original=gen([8,17,14]);
@@ -74,7 +74,8 @@ test("bilan annuel et niveau courant, trajectoires inverses et historique incomp
  expect(plan.text).not.toMatch(/gêné le travail/);
 });
 test("40 profils représentatifs sur les cinq périodes scolaires",()=>{
- const profiles=Array.from({length:40},(_,i)=>({values:[(i*7)%21,(i*11+3)%21,(i*13+5)%21],a:i%5===0?null:(i*3)%21,e:i%7===0?null:(i*5)%21}));
+ const histories=[[19,19,19],[18,19,20],[20,19,18],[17,17,17],[16,18,19],[18,16,15],[15,15,15],[14,15,16],[16,15,14],[13,13,13],[12,13,14],[14,13,12],[11,11,11],[10,11,12],[12,11,10],[9,9,9],[8,9,10],[10,9,8],[5,6,7],[7,6,5],[0,0,0],[0,5,10],[10,5,0],[10,13,16],[18,9,10],[8,17,14],[14,8,16],[16,8,14],[9,16,9],[16,9,16],[12,14,13],[13,11,13],[11,13,11],[14,14,15],[15,14,14],[7,13,18],[18,13,7],[4,12,4],[12,4,12],[20,10,20]];
+ const profiles=histories.map((values,i)=>({values,a:i%5===0?null:(i*3)%21,e:i%7===0?null:(i*5)%21}));
  for(const {values,a,e} of profiles)for(const mode of ["trimester","semester"])for(let current=1;current<=(mode==="semester"?2:3);current++){
    const final=current===(mode==="semester"?2:3);
    for(const continues of final?[false,true]:[false]){

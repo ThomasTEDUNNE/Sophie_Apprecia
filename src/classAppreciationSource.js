@@ -49,6 +49,7 @@ export function classProfile(rows){
   const annualReliable=annualMeans.length>0&&annualMeans.length>=Math.ceil(rows.length/2);
   const annualAverage=mean(annualMeans);
   const annualBand=annualAverage===null?null:annualAverage>=18?"excellent":annualAverage>=16?"très bon":annualAverage>=14?"bon":annualAverage>=12?"satisfaisant":annualAverage>=10?"fragile":annualAverage>=8?"insuffisant":"très insuffisant";
-  const annualOpening=annualReliable?"Le bilan annuel de la classe est "+annualBand+".":opening;
+  const annualContrasted=annualMeans.length>=4&&annualMeans.filter(n=>n<10).length/annualMeans.length>=.2&&annualMeans.filter(n=>n>=14).length/annualMeans.length>=.2;
+  const annualOpening=annualReliable?"Le bilan annuel de la classe est "+annualBand+(annualContrasted?", avec des résultats contrastés.":"."):opening;
   return {...(period?{periode:period.label,finAnnee:period.final,...(period.final?{bilanAnnuel:{effectif:annualMeans.length,repereMoyen:annualReliable?annualAverage:null,niveau:annualReliable?annualBand:null,evolution:annualTrends}}:{})}:{}),effectif:rows.length,resultatsDisponibles:means.length,moyenne:average,niveau:reliable?level:null,resultatsContrastes:contrasted,repartition:distribution,activites:{moyenne:mean(activities),effectif:activities.length},evaluations:{moyenne:mean(evaluations),effectif:evaluations.length},evolution:trends,opening:period?.final?annualOpening:opening};
 }

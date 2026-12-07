@@ -98,7 +98,7 @@ export async function generateClassAppreciation(config,comments,signal,profile){
     try{value=JSON.parse(raw.replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi,""));}catch{continue;}
     const clean=t=>typeof t==="string"?t.replace(/\s+/g," ").trim():"";
     const short=clean(value?.short),long=clean(value?.long);
-    const valid=(t,max)=>t.startsWith(anchor)&&t.length<=max&&/[.!?]$/.test(t)&&!/\d/.test(t);
+    const valid=(t,max)=>t.startsWith(anchor)&&t.length<=max&&/[.!?]$/.test(t)&&!/\d/.test(t)&&(!profile.finAnnee||!/année prochaine|année suivante|prochaine rentrée/i.test(t));
     if(valid(short,CLASS_LENGTHS.short)&&valid(long,CLASS_LENGTHS.long)&&short!==long&&long.length>short.length)return {short,long};
   }
   throw Error("Gemini n’a pas respecté le bilan collectif ou les deux formats (180 et 300 caractères). Réessayez.");
