@@ -518,14 +518,29 @@ html{scrollbar-gutter:stable}
 .sophie-main>[hidden]{display:none!important}
 
 /* V2.5.8 : action principale repérable et synthèse compacte. */
-/* V2.5.9 : halo permanent, animation relancée à chaque réglage utile. */
-.generate-glass.generation-ready{border-color:#13976c;background:#e1f6e8;box-shadow:0 0 0 3px #159b6b85,0 4px 18px #13875c40}
-.generate-glass.generation-ready .primary{background:#087d52;border-color:#087d52}
-.generate-glass.generation-ready.generation-cue-0{animation:generate-ready-pulse-a 1.25s ease-in-out 4}
-.generate-glass.generation-ready.generation-cue-1{animation:generate-ready-pulse-b 1.25s ease-in-out 4}
-@keyframes generate-ready-pulse-a{0%,100%{box-shadow:0 0 0 3px #159b6b85,0 4px 18px #13875c40}50%{box-shadow:0 0 0 8px #159b6b90,0 0 22px 6px #16ad6965}}
-@keyframes generate-ready-pulse-b{0%,100%{box-shadow:0 0 0 3px #159b6b85,0 4px 18px #13875c40}50%{box-shadow:0 0 0 8px #159b6b90,0 0 22px 6px #16ad6965}}
-@media(prefers-reduced-motion:reduce){.generate-glass.generation-ready.generation-cue-0,.generate-glass.generation-ready.generation-cue-1{animation:none}}
+/* V2.5.10 : reflet glass discret, sans halo épais ni changement de dimensions. */
+.generate-glass.generation-ready{
+  border-color:#ffffffef;
+  background:linear-gradient(145deg,#ffffffdf,#e0f0e9a6);
+  box-shadow:0 4px 16px #184c401c,inset 0 1px 0 #ffffff;
+}
+.generate-glass.generation-ready .primary{
+  position:relative;isolation:isolate;overflow:hidden;
+  background:linear-gradient(165deg,#327e6a,#246e5a 65%,#226651);
+  border-color:#307861;
+  box-shadow:inset 0 1px 0 #ffffff29,0 2px 6px #184c4020;
+}
+.generate-glass.generation-ready .primary::after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(112deg,transparent 34%,#ffffff12 45%,#ffffff38 50%,#ffffff12 55%,transparent 66%);
+  background-size:240% 100%;background-position:100% 0;opacity:0;
+}
+.generate-glass.generation-ready.generation-cue-0 .primary::after{animation:generate-glass-shine-a 1.9s ease-in-out 2}
+.generate-glass.generation-ready.generation-cue-1 .primary::after{animation:generate-glass-shine-b 1.9s ease-in-out 2}
+@keyframes generate-glass-shine-a{0%{background-position:100% 0;opacity:0}15%{opacity:1}78%{opacity:1}100%{background-position:0 0;opacity:0}}
+@keyframes generate-glass-shine-b{0%{background-position:100% 0;opacity:0}15%{opacity:1}78%{opacity:1}100%{background-position:0 0;opacity:0}}
+.generate-glass.generation-ready .primary:hover:not(:disabled){background:linear-gradient(165deg,#36856e,#21634f)}
+@media(prefers-reduced-motion:reduce){.generate-glass.generation-ready.generation-cue-0 .primary::after,.generate-glass.generation-ready.generation-cue-1 .primary::after{animation:none}}
 .class-appreciation-heading,.class-appreciation-tools,.class-appreciation-footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .class-appreciation-heading{justify-content:space-between;margin-bottom:12px}
 .class-appreciation-heading h2{margin:0}
