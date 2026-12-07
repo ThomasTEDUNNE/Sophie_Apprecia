@@ -42,7 +42,7 @@ function observationParts(base,tags,compact=false){
 }
 // On ne découpe que les conseils et conclusions clairement identifiés.
 // Une formulation libre ou atypique est conservée intégralement.
-const adviceStart=/^(?:Reprendre |La reprise |Poursuivre |Pour progresser, |Il convient de |Il faut |Il est souhaitable |Ces résultats méritent|Ces résultats sont à saluer|Une dynamique à poursuivre|Félicitations)/;
+const adviceStart=/^(?:Pour progresser davantage, |Une reprise régulière |Il est nécessaire de |Reprendre |La reprise |Poursuivre |Pour progresser, |Il convient de |Il faut |Il est souhaitable |Ces résultats méritent|Ces résultats sont à saluer|Une dynamique à poursuivre|Félicitations)/;
 function buildObservationPlan(base,tags,compact=false){
   const original=String(base||"");
   if(!tags.length)return {base:original,text:original,spans:[]};
@@ -93,9 +93,12 @@ function compactGeneratedBase(base){
 }
 export function composeObservationPlan(base,tags,allowBaseCompaction=false){
   const normal=buildObservationPlan(base,tags);
+  // 300 est une cible rédactionnelle, 500 la limite individuelle.
   if(normal.text.length<=300)return normal;
   const compact=buildObservationPlan(base,tags,true);
-  if(compact.text.length<=300||!allowBaseCompaction)return compact;
+  if(compact.text.length<=300)return compact;
+  if(normal.text.length<=500)return normal;
+  if(compact.text.length<=500||!allowBaseCompaction)return compact;
   const short=compactGeneratedBase(base);
   if(short===base)return compact;
   const shortened=buildObservationPlan(short,tags,true);

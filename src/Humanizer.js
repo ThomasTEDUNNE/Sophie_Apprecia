@@ -65,7 +65,7 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigur
     const nextTags=previous.intact?tags:[label];
     const plan=composeObservationPlan(previous.base,nextTags,previous.intact&&!item.edited&&item.source!=="ia");
     if(plan.text.length>LIMIT){
-      patch(item.id,{error:"Cette précision dépasserait 300 caractères. Texte précédent conservé."});return;
+      patch(item.id,{error:"Cette précision dépasserait 500 caractères. Texte précédent conservé."});return;
     }
     patch(item.id,{tags:nextTags,text:plan.text,observationPlan:plan,edited:item.edited||!previous.intact,error:""});
   }
@@ -91,7 +91,7 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigur
     const plan=composeObservationPlan(variant.text,item.tags,variant.source==="local");
     const text=plan.text;
     if(text.length>LIMIT){
-      patch(item.id,{...extra,error:"Cette variante avec les précisions dépasse 300 caractères. Texte précédent conservé."});
+      patch(item.id,{...extra,error:"Cette variante avec les précisions dépasse 500 caractères. Texte précédent conservé."});
       return false;
     }
     patch(item.id,{...extra,text,observationPlan:plan,tone,generated:true,source:variant.source,edited:false});
@@ -232,7 +232,7 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigur
           <div className="tones" aria-label="Ton rédactionnel">{modes.map(m=><button key={m.key} type="button" className={"tone "+m.key+(item.variants?.[m.key]?.source==="ia"?" tone-ready":"")} title={m.label+(item.variants?.[m.key]?" — variante disponible immédiatement":" — humaniser avec l’IA")} aria-label={m.label} aria-pressed={item.source==="ia"&&item.tone===m.key} disabled={busy||copyBusy} onClick={()=>selectTone(item,m.key)}><Icon name={m.icon}/></button>)}<button className="tone sophie-local" title="SOPHIE (Local) — reformuler sans IA" aria-label="SOPHIE Local" aria-pressed={item.source!=="ia"} disabled={busy||copyBusy} onClick={()=>run([{...item,tone:"neutre"}],false)}><img src={process.env.PUBLIC_URL+"/sophie-logo.svg"} alt=""/><span>SOPHIE</span></button></div>
         </header>
         <div className="copy-line"><textarea aria-label={"Appréciation de "+row.Nom} rows={compact?2:3} value={item.text} disabled={busy||copyBusy} onChange={e=>patch(item.id,{text:e.target.value,edited:true,error:""})}/><button type="button" className={"copy-button "+(done?"success":"")} disabled={busy||copyBusy||!item.text.trim()||item.text.length>LIMIT} onClick={()=>copy(item)}><Icon name={done?"check":"copy"}/><span>{done?"Copiée":status==="changed"?"Recopier vers Pronote":"Copier vers Pronote"}</span></button></div>
-        <footer className="student-footer"><small className={item.text.length>LIMIT?"over-limit":""}>{item.text.length}/{LIMIT} caractères · {done?"Copiée":status==="changed"?"À recopier":item.source==="ia"?"Humanisée IA":"SOPHIE Local"}</small>{item.variants&&!allTonesReady(item)&&chooseRoute(ai)!=="local"&&<button type="button" className="retry-ai" disabled={busy||copyBusy} title="Relancer les trois variantes uniquement pour cet élève" aria-label={"Réessayer l’IA pour "+row.Nom} onClick={()=>run([item],true,false,true)}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6m2-12v6h-6"/></svg> Réessayer IA</button>}</footer>
+        <footer className="student-footer"><small className={item.text.length>LIMIT?"over-limit":""}>{item.text.length}/{LIMIT} caractères{item.text.length>300&&item.text.length<=LIMIT?" · au-delà de la cible de 300":""} · {done?"Copiée":status==="changed"?"À recopier":item.source==="ia"?"Humanisée IA":"SOPHIE Local"}</small>{item.variants&&!allTonesReady(item)&&chooseRoute(ai)!=="local"&&<button type="button" className="retry-ai" disabled={busy||copyBusy} title="Relancer les trois variantes uniquement pour cet élève" aria-label={"Réessayer l’IA pour "+row.Nom} onClick={()=>run([item],true,false,true)}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6m2-12v6h-6"/></svg> Réessayer IA</button>}</footer>
         {item.error&&<p role="status" className="student-notice">{item.error}</p>}
         <div className="student-details always-visible"><div className="observation-tags" aria-label="Précisions à ajouter à l’appréciation">{observations.map(([label])=><button key={label} disabled={busy||copyBusy} aria-pressed={item.tags.includes(label)} onClick={()=>toggleObservation(item,label)}>{item.tags.includes(label)?"✓ ":""}{label}</button>)}</div></div>
       </article>

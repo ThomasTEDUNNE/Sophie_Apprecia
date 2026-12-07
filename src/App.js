@@ -65,7 +65,7 @@ export default function App(){
   }
   return <div className={"sophie-shell"+(tab==="config"?" config-shell":"")+(collapsed?" nav-collapsed":"")}>
     <div className="sophie-brand-panel glass-panel">
-      <div className="nav-brand"><div className="brand"><img className="brand-logo" src={process.env.PUBLIC_URL+"/sophie-logo.svg"} alt="SOPHIE"/></div><div className="brand-subtitle">V3.0.1</div></div>
+      <div className="nav-brand"><div className="brand"><img className="brand-logo" src={process.env.PUBLIC_URL+"/sophie-logo.svg"} alt="SOPHIE"/></div><div className="brand-subtitle">V3.0.2</div></div>
       <button className="nav-toggle nav-edge-toggle" type="button" aria-label={collapsed?"Développer le menu":"Réduire le menu"} aria-expanded={!collapsed} title={collapsed?"Développer le menu":"Réduire le menu"} onClick={toggleNav}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={collapsed?"m9 6 6 6-6 6":"m15 6-6 6 6 6"}/></svg></button>
     </div>
     <header className="sophie-top"><div><h1>Assistant d’appréciations</h1><p>Système Optimisé Pour Harmoniser les Interactions Éducatives</p></div></header>

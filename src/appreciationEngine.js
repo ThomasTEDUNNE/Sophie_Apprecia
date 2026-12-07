@@ -34,7 +34,7 @@ const LEVELS=[
 const band=n=>n===null?null:LEVELS.find(x=>n>=x.min);
 const cap=s=>s[0].toUpperCase()+s.slice(1);
 function selectWritingPlan(p){
-  if(p.incomplete)return {opening:p.absent?"Aucune évaluation n'a été réalisée parmi celles dont le statut est renseigné. Le bilan reste incomplet.":"Trop peu de résultats sont disponibles pour établir un bilan.",finding:null,advice:null,qualifier:null};
+  if(p.incomplete)return {opening:p.absent?"Aucune évaluation n'a été réalisée parmi celles dont le statut est renseigné. Le bilan ne pourra être complété qu'avec de nouveaux résultats.":"Trop peu de résultats sont disponibles pour apprécier les acquis. Le bilan devra être confirmé avec davantage de résultats.",finding:null,advice:null,qualifier:null};
   const a=band(p.a),e=band(p.e),level=band(p.overall);
   const domain=p.single&&Math.abs(p.overall-(p.single==="evaluation"?p.e:p.a))<.01?(p.single==="evaluation"?" dans les évaluations":" dans les activités"):"";
   let opening="Les résultats"+domain+" "+level.predicate;
@@ -73,31 +73,47 @@ function selectWritingPlan(p){
   return {opening:opening+".",finding,advice,qualifier:p.absent?"Les absences aux évaluations nuancent le bilan.":p.limited?"Le bilan reste à confirmer.":null,trend:p.trend};
 }
 const ADVICE={
-  notions:"Il faut reprendre les notions étudiées pour progresser.",
-  activity:"Pour progresser, il faut reprendre les activités réalisées.",
-  both:"Il faut reprendre les notions et les activités réalisées pour progresser.",
-  consolidate:"Il convient de consolider les acquis.",
-  congratulate:"Ces résultats méritent des félicitations !",
-  continue:"Il convient de poursuivre dans cette voie.",
-  activityConsolidate:"La reprise des activités aidera à consolider les acquis.",
-  notionsConsolidate:"Il faut reprendre les notions étudiées pour consolider les acquis."
+ notions:"Pour progresser davantage, il faut reprendre régulièrement les notions étudiées afin de consolider les acquis.",
+ activity:"Pour progresser, il faut reprendre les activités réalisées et revenir sur les difficultés rencontrées.",
+ both:"Une reprise régulière des notions étudiées et des activités réalisées permettra de renforcer les acquis et de progresser.",
+ consolidate:"Il convient de s'appuyer sur les réussites constatées pour consolider les acquis et améliorer les résultats.",
+ congratulate:"Ces résultats méritent des félicitations et il faut poursuivre dans cette voie pour maintenir ce très bon niveau.",
+ continue:"Il convient de poursuivre dans cette voie tout en consolidant les acquis afin de maintenir ce niveau de réussite.",
+ activityConsolidate:"La reprise régulière des activités réalisées permettra de consolider les acquis et de progresser.",
+ notionsConsolidate:"Une reprise régulière des notions étudiées permettra de consolider les acquis et d'améliorer les résultats."
 };
-function renderFinding(opening,finding,trend){
-  if(!finding)return opening;
-  const head=opening.replace(/\.$/,"");
-  if(!trend&&finding.relation==="contrast")return head+", mais "+finding.text+".";
-  return opening+" "+cap(finding.text)+".";
-}
+const SHORT={
+ notions:"Il faut reprendre les notions étudiées pour progresser.",
+ activity:"Pour progresser, il faut reprendre les activités réalisées.",
+ both:"Il faut reprendre les notions et les activités réalisées pour progresser.",
+ consolidate:"Il convient de s'appuyer sur les réussites pour consolider les acquis.",
+ congratulate:"Ces résultats méritent des félicitations !",
+ continue:"Il convient de poursuivre dans cette voie et de consolider les acquis.",
+ activityConsolidate:"La reprise des activités aidera à consolider les acquis.",
+ notionsConsolidate:"Il faut reprendre les notions étudiées pour consolider les acquis."
+};
 function writeAppreciation(p){
-  const plan=selectWritingPlan(p);
-  const statement=renderFinding(plan.opening,plan.finding,plan.trend);
-  let text=[statement,plan.qualifier,ADVICE[plan.advice]].filter(Boolean).join(" ");
-  if(text.length>300){
-    text=text.replace(/Il faut reprendre les notions et les activités réalisées pour progresser\./g,"Il faut reprendre les notions et les activités.")
-      .replace(/les résultats dans les activités/g,"les résultats en activités")
-      .replace(/Les résultats dans les activités/g,"Les résultats en activités");
-  }
-  return text;
+ const plan=selectWritingPlan(p);
+ if(!plan.advice)return plan.opening;
+ let first=plan.opening.replace(/\.$/,"");
+ if(plan.finding){
+   // Relier le constat général et le domaine concerné dans la même phrase.
+   first+=(plan.finding.relation==="contrast"&&!p.trend?", mais ":" ; ")+plan.finding.text;
+ }else if(!p.trend&&p.overall>=12&&p.overall<14){
+   first=first.replace(/^Les résultats sont satisfaisants$/,"Les résultats sont satisfaisants dans l'ensemble")+", mais certains acquis restent à consolider";
+ }else if(!p.trend&&p.overall<12){
+   if(p.overall>=10)first+=" et les acquis doivent être consolidés";
+   else first+=" sur cette période";
+ }else if(!p.trend&&p.overall>=14&&!first.includes("aussi bien")){
+   first+=" sur cette période";
+ }
+ if(plan.qualifier)first+=" ; "+(p.absent?"les absences aux évaluations invitent toutefois à nuancer ce bilan":"ce bilan reste à confirmer avec davantage de résultats");
+ let second=ADVICE[plan.advice];
+ if(plan.advice==="notionsConsolidate"&&p.overall<10)second="Il est nécessaire de reprendre les notions étudiées de manière approfondie afin de consolider les acquis et de progresser.";
+ if(plan.advice==="continue"&&p.overall>=16)second="Il convient de poursuivre dans cette voie afin de maintenir ce très bon niveau de réussite.";
+ if(first.length+second.length+2>300)second=SHORT[plan.advice];
+ if(first.length+second.length+2>300)first=first.replace("les absences aux évaluations invitent toutefois à nuancer ce bilan","les absences aux évaluations nuancent ce bilan").replace(" avec davantage de résultats","").replace(" sur cette période","");
+ return first+". "+second;
 }
 export function generateAppreciation(moyenne,activity,evaluation,attendance,periods=[],context={}){
   return writeAppreciation(analyzeAppreciation(moyenne,activity,evaluation,attendance,periods,context));

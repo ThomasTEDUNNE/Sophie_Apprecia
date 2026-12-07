@@ -3,7 +3,7 @@
 const endpoint = "https://ygdtubxstpdjbnxnkymd.supabase.co/functions/v1/humanize";
 const publicKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlnZHR1YnhzdHBkamJueG5reW1kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMyMTg3MjQsImV4cCI6MjA4ODc5NDcyNH0.W3zPMbE1kwal-fFlE14_h05KTbeXT01j0gZPXBStaI4";
 export const TONES = ["direct", "neutre", "bienveillant"];
-export const LIMIT = 300;
+export const LIMIT = 500;
 
 // Ce moteur de secours est déterministe : il ne s'agit pas d'une IA.
 export function localVariant(base, tone) {
@@ -51,6 +51,8 @@ export function localVariant(base, tone) {
   // Les nouveaux textes restent utilisables sans service externe, avec des nuances sobres.
   if(tone==="direct")text=text.replace(/Pour progresser, il faut reprendre les activités réalisées\./g,"Il faut reprendre les activités réalisées pour progresser.").replace(/Il convient de poursuivre dans cette voie\./g,"Il faut poursuivre dans cette voie.").replace(/La reprise des activités aidera à consolider les acquis\./g,"Il faut reprendre les activités pour consolider les acquis.");
   if(tone==="bienveillant")text=text.replace(/Il faut reprendre les notions étudiées pour progresser\./g,"La reprise des notions étudiées aidera à progresser.").replace(/Pour progresser, il faut reprendre les activités réalisées\./g,"La reprise des activités réalisées aidera à progresser.").replace(/Il faut reprendre les notions et les activités réalisées pour progresser\./g,"La reprise des notions et des activités aidera à progresser.").replace(/Il faut reprendre les notions étudiées pour consolider les acquis\./g,"La reprise des notions étudiées aidera à consolider les acquis.").replace(/Il convient de poursuivre dans cette voie\./g,"Il est souhaitable de poursuivre dans cette voie.");
+  if(tone==="direct")text=text.replace(/Pour progresser davantage, il faut reprendre régulièrement les notions étudiées afin de consolider les acquis\./g,"Il faut reprendre régulièrement les notions étudiées pour consolider les acquis et progresser.").replace(/Une reprise régulière des notions étudiées permettra de consolider les acquis et d'améliorer les résultats\./g,"Il faut reprendre régulièrement les notions étudiées pour consolider les acquis et améliorer les résultats.");
+  if(tone==="bienveillant")text=text.replace(/Pour progresser davantage, il faut reprendre régulièrement les notions étudiées afin de consolider les acquis\./g,"La reprise régulière des notions étudiées permettra de consolider les acquis et de progresser davantage.").replace(/Pour progresser, il faut reprendre les activités réalisées et revenir sur les difficultés rencontrées\./g,"La reprise des activités réalisées permettra de surmonter les difficultés et de progresser.");
   return text.length<=LIMIT?text:base.trim();
 }
 

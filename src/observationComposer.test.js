@@ -29,7 +29,7 @@ test("grille complète par classes d'équivalence textuelles : profils, trois to
   const restored=restoreObservationBase(plan.text,plan);
   if(!plan.text.trim()||restored.base!==base||!restored.intact||/  |undefined|null/.test(plan.text))throw Error(JSON.stringify({base,tags,plan}));
   if(composeObservationPlan(base,[...tags].reverse(),true).text!==plan.text)throw Error("Ordre non déterministe");
-  // L'interface refuse une composition dépassant 300 caractères sans modifier le texte courant.
+  // L'interface refuse une composition dépassant 500 caractères sans modifier le texte courant.
  }
  expect(logical).toBe(20736000);
  expect(executed).toBe(unique.size*128);
@@ -43,11 +43,11 @@ test("la composition compacte conserve les observations avant un éventuel refus
 });
 
 test("la compaction d'un modèle local est réversible et ne s'applique pas au texte libre",()=>{
- const base="Les résultats sont satisfaisants. "+ "A".repeat(165)+". Il faut reprendre les notions étudiées pour progresser.";
+ const base="Les résultats sont satisfaisants. "+ "A".repeat(365)+". Il faut reprendre les notions étudiées pour progresser.";
  const tags=["Travail sérieux","Participation active"];
  const plan=composeObservationPlan(base,tags,true);
  expect(plan.compacted).toBe(true);
- expect(plan.text.length).toBeLessThanOrEqual(300);
+ expect(plan.text.length).toBeLessThanOrEqual(500);
  expect(restoreObservationBase(plan.text,plan)).toEqual({base,intact:true});
  const edited=plan.text.replace("travail est sérieux","travail est remarquable");
  expect(restoreObservationBase(edited,plan)).toEqual({base:edited,intact:false});

@@ -6,7 +6,7 @@ import {personalBatch,DEFAULT_AI} from "./personalAI";
 jest.mock("./personalAI",()=>({...jest.requireActual("./personalAI"),personalBatch:jest.fn()}));
 
 jest.mock("./humanizerService",()=>({
-  LIMIT:300,
+  LIMIT:500,
   localVariant:()=> "Résultats satisfaisants en local.",
   humanizeGeneratedTemplate:jest.fn().mockResolvedValue({direct:"Les acquis doivent être renforcés.",neutre:"Un trimestre satisfaisant.",bienveillant:"Un bilan encourageant."})
 }));
@@ -177,9 +177,9 @@ test("les observations restent intégrées au texte et ne dépassent jamais la l
  await click(chip("Travail sérieux"));
  expect(value()).toBe("Des résultats satisfaisants. Un travail sérieux est à souligner. Reprendre les notions étudiées pour progresser.");
  await click(chip("Travail sérieux"));expect(value()).toBe(base);
- await act(async()=>root.render(<Humanizer key="limit" rows={[{Nom:"FICTIF","Appréciation":"A".repeat(295)+"."}]}/>));
- await click(chip("Autonomie"));expect(value()).toBe("A".repeat(295)+".");
+ await act(async()=>root.render(<Humanizer key="limit" rows={[{Nom:"FICTIF","Appréciation":"A".repeat(495)+"."}]}/>));
+ await click(chip("Autonomie"));expect(value()).toBe("A".repeat(495)+".");
  expect(chip("Autonomie").getAttribute("aria-pressed")).toBe("false");
- expect(host.querySelector(".student-notice").textContent).toContain("300 caractères");
+ expect(host.querySelector(".student-notice").textContent).toContain("500 caractères");
  expect(humanizeGeneratedTemplate).not.toHaveBeenCalled();
 });
