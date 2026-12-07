@@ -43,11 +43,11 @@ test("les appréciations de fin d'année ne projettent pas une matière non pour
     }
   }
   const [r]=setup(["Nom","T1","T2","T3"],[["A","10","13","16"]]);
-  expect(r.finalTemplates.no).toMatch(/progress(?:é|ion) depuis le début/);
+  expect(r.finalTemplates.no).toMatch(/progression des résultats/);
   expect(r.finalTemplates.no).not.toMatch(/année prochaine|poursuivre/);
   expect(r.finalTemplates.yes).toMatch(/année prochaine/);
   expect(safePeriodVariant("Il faut poursuivre l'année prochaine.",r.schoolPeriod,r.finalTemplates.no)).toBe(false);
-  expect(composeObservationPlan(r.finalTemplates.no,["Bavardages"],true,r.schoolPeriod).text).toMatch(/bavardages ont gêné/);
+  expect(composeObservationPlan(r.finalTemplates.no,["Bavardages"],true,r.schoolPeriod).text).toMatch(/bavardages en classe/);
 });
 
 test("une évolution stable est explicitée seulement avec une référence disponible",()=>{
@@ -55,4 +55,45 @@ test("une évolution stable est explicitée seulement avec une référence dispo
   expect(r.Appréciation).toMatch(/stables par rapport à la période précédente/);
   const [missing]=setup(["Nom","T1","T2"],[["A","","14,5"]]);
   expect(missing.Appréciation).not.toMatch(/stables|progression par rapport|baisse par rapport/);
+});
+
+test("bilan annuel et niveau courant, trajectoires inverses et historique incomplet",()=>{
+ const gen=(values,continues=false)=>generateAppreciation(values[values.length-1],null,null,100,values,{period:{mode:values.length===2?"semester":"trimester",current:values.length,final:true,continues},noted:2});
+ expect(gen([10,13,16])).toMatch(/année satisfaisante.*progression.*très bons/);
+ expect(gen([8,17,14])).toMatch(/progression malgré un recul/);
+ expect(gen([18,9,10])).toMatch(/année satisfaisante.*baisse.*fragiles/);
+ expect(gen([null,14,16])).not.toMatch(/Une année/);
+ expect(gen([16,16])).toMatch(/année très bonne.*réguliers/);
+ expect(gen([10,13,16],true)).toMatch(/année prochaine/);
+ const p={final:true,continues:false};
+ const original=gen([8,17,14]);
+ expect(safePeriodVariant("Une année satisfaisante, en progression.",p,original)).toBe(false);
+ expect(safePeriodVariant(original,p,original)).toBe(true);
+ const plan=composeObservationPlan(gen([10,13,16]),["Bavardages","Comportement à revoir"],true,p);
+ expect(plan.text).toMatch(/bavardages et un comportement/);
+ expect(plan.text).not.toMatch(/gêné le travail/);
+});
+test("40 profils représentatifs sur les cinq périodes scolaires",()=>{
+ const profiles=Array.from({length:40},(_,i)=>({values:[(i*7)%21,(i*11+3)%21,(i*13+5)%21],a:i%5===0?null:(i*3)%21,e:i%7===0?null:(i*5)%21}));
+ for(const {values,a,e} of profiles)for(const mode of ["trimester","semester"])for(let current=1;current<=(mode==="semester"?2:3);current++){
+   const final=current===(mode==="semester"?2:3);
+   for(const continues of final?[false,true]:[false]){
+     const period={mode,current,final,continues},history=values.slice(0,current);
+     const text=generateAppreciation(history[current-1],a,e,100,history,{period,noted:2});
+     expect(text.length).toBeLessThanOrEqual(500);
+     if(final&&!continues)expect(safePeriodVariant(text,period,text)).toBe(true);
+     if(final&&continues)expect(text).toMatch(/année prochaine/);
+     if(!final)expect(text).not.toMatch(/année prochaine|Une année/);
+   }
+ }
+});
+test("bilan collectif annuel seulement avec une couverture suffisante",()=>{
+ const rows=setup(["Nom","T1","T2","T3"],[["A","10","13","16"],["B","12","14","16"],["C","","","18"]]);
+ const profile=classProfile(rows);
+ expect(profile.bilanAnnuel.effectif).toBe(2);
+ expect(profile.bilanAnnuel.niveau).toBe("satisfaisant");
+ expect(profile.opening).toMatch(/bilan annuel de la classe/);
+ const partial=classProfile(setup(["Nom","T3"],[["A","16"],["B","15"]]));
+ expect(partial.bilanAnnuel.niveau).toBeNull();
+ expect(partial.opening).not.toMatch(/annuel/);
 });

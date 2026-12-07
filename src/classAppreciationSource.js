@@ -35,14 +35,20 @@ export function classProfile(rows){
   const activities=rows.map(r=>number(r["Moy Activités"])).filter(n=>n!==null);
   const evaluations=rows.map(r=>number(r["Moy Evaluation"])).filter(n=>n!==null);
   const trends={progression:0,baisse:0,stable:0,comparables:0};
+  const annualMeans=[],annualTrends={progression:0,baisse:0,stable:0,comparables:0};
   for(const row of rows){
     const periods=[1,2,3].map(i=>number(row["Moy. T"+i]));
     const i=row.schoolPeriod?.current?row.schoolPeriod.current-1:periods.reduce((last,n,index)=>n===null?last:index,-1);
     const current=row.schoolPeriod?.current?number(row.Moyenne):periods[i];
     if(i>0&&current!==null&&periods[i-1]!==null){const delta=current-periods[i-1];trends.comparables++;trends[delta>=2?"progression":delta<=-2?"baisse":"stable"]++;}
+    if(row.schoolPeriod?.final){const history=periods.slice(0,i+1);if(history.length===i+1&&history.every(n=>n!==null)){annualMeans.push(mean(history));const delta=history[i]-history[0];annualTrends.comparables++;annualTrends[delta>=2?"progression":delta<=-2?"baisse":"stable"]++;}}
   }
   const reliable=means.length>=Math.ceil(rows.length/2)&&means.length>0;
   const opening=reliable?"Le niveau de la classe est "+level+(contrasted?", avec des résultats contrastés.":"."):"Le niveau de la classe reste difficile à apprécier faute de résultats suffisants.";
   const period=rows[0]?.schoolPeriod;
-  return {...(period?{periode:period.label,finAnnee:period.final}:{}),effectif:rows.length,resultatsDisponibles:means.length,moyenne:average,niveau:reliable?level:null,resultatsContrastes:contrasted,repartition:distribution,activites:{moyenne:mean(activities),effectif:activities.length},evaluations:{moyenne:mean(evaluations),effectif:evaluations.length},evolution:trends,opening};
+  const annualReliable=annualMeans.length>0&&annualMeans.length>=Math.ceil(rows.length/2);
+  const annualAverage=mean(annualMeans);
+  const annualBand=annualAverage===null?null:annualAverage>=18?"excellent":annualAverage>=16?"très bon":annualAverage>=14?"bon":annualAverage>=12?"satisfaisant":annualAverage>=10?"fragile":annualAverage>=8?"insuffisant":"très insuffisant";
+  const annualOpening=annualReliable?"Le bilan annuel de la classe est "+annualBand+".":opening;
+  return {...(period?{periode:period.label,finAnnee:period.final,...(period.final?{bilanAnnuel:{effectif:annualMeans.length,repereMoyen:annualReliable?annualAverage:null,niveau:annualReliable?annualBand:null,evolution:annualTrends}}:{})}:{}),effectif:rows.length,resultatsDisponibles:means.length,moyenne:average,niveau:reliable?level:null,resultatsContrastes:contrasted,repartition:distribution,activites:{moyenne:mean(activities),effectif:activities.length},evaluations:{moyenne:mean(evaluations),effectif:evaluations.length},evolution:trends,opening:period?.final?annualOpening:opening};
 }

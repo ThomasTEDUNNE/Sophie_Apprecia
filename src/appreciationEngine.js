@@ -22,7 +22,11 @@ function analyzeAppreciation(moyenne,activity,evaluation,attendance,periods=[],c
   const stronger=ahead(e)&&ahead(a)?"both":ahead(e)?"evaluation":ahead(a)?"activity":null;
   const single=e!==null&&a===null?"evaluation":a!==null&&e===null?"activity":null;
   const limited=(period?.current?!valid(periods[last]):known.length===0)&&context.noted===1;
-  const annual=period?.final&&periods.slice(0,period.current).length===period.current&&periods.slice(0,period.current).every(valid)?{delta:periods[last]-periods[0]}:null;
+  // Repère rédactionnel, non une moyenne annuelle officielle.
+  const history=period?.final?[...periods.slice(0,last),overall]:[];
+  const annual=period?.final&&!incomplete&&!limited&&!absent&&history.length===period.current&&history.every(valid)?{
+    values:history,delta:overall-history[0],mean:history.reduce((s,n)=>s+n,0)/history.length
+  }:null;
   return {overall,e,a,trend,level,absent,incomplete,focus,single,limited,weaker,stronger,period,annual,stable};
 }
 // Les notes déterminent le bilan et le conseil, pas un inventaire des moyennes.
@@ -98,33 +102,66 @@ function writeAppreciation(p){
  if(first.length+second.length+2>300)first=first.replace(" par rapport à la période précédente","").replace("les absences aux évaluations ne permettent pas un bilan complet","les absences nuancent le bilan");
  return first+". "+second;
 }
+const annualLevel=n=>n>=18?"excellente":n>=16?"très bonne":n>=14?"bonne":n>=12?"satisfaisante":n>=10?"fragile":n>=8?"insuffisante":"très insuffisante";
+const recentLevel={excellent:"excellents",veryGood:"très bons",good:"bons",satisfactory:"satisfaisants",fragile:"fragiles",insufficient:"insuffisants",difficult:"très insuffisants"};
+const closingAdvice={
+ notions:"Il faudra reprendre les notions étudiées l’année prochaine.",
+ notionsConsolidate:"Il faudra reprendre les notions étudiées l’année prochaine.",
+ activity:"Il faudra reprendre les activités réalisées l’année prochaine.",
+ activityConsolidate:"Il faudra reprendre les activités réalisées l’année prochaine.",
+ both:"Il faudra reprendre les notions étudiées et les activités réalisées l’année prochaine.",
+ consolidate:"Il faudra s’appuyer sur ces réussites l’année prochaine.",
+ congratulate:"Félicitations pour ces résultats ! Il faudra poursuivre ainsi l’année prochaine.",
+ recover:"Il faudra retrouver une dynamique positive l’année prochaine.",
+ continue:"Il faudra poursuivre dans cette voie l’année prochaine."
+};
+function writeFinal(p){
+  if(p.incomplete)return p.absent?"Aucune évaluation réalisée parmi celles dont le statut est renseigné.":"Le manque de résultats ne permet pas d’établir un bilan complet.";
+  const plan=selectWritingPlan(p), level=recentLevel[p.level];
+  let first;
+  if(p.annual){
+    const {values,mean,delta}=p.annual;
+    const desc=annualLevel(mean), firstValue=values[0], mid=values[1];
+    const up=delta>=2,down=delta<=-2;
+    const rebound=values.length===3&&mid-firstValue<=-2&&p.overall-mid>=2;
+    const reversal=values.length===3&&mid-firstValue>=2&&p.overall-mid<=-2;
+    const regular=Math.max(...values)-Math.min(...values)<2;
+    const annualContrast=annualLevel(p.overall)!==desc;
+    if(reversal&&up)first="Une année "+desc+", marquée par une progression malgré un recul au dernier trimestre";
+    else if(rebound&&down)first="Une année "+desc+", avec une baisse d’ensemble malgré un rebond au dernier trimestre";
+    else if(reversal||rebound)first="Une année "+desc+" mais irrégulière, "+(reversal?"avec un recul au dernier trimestre":"avec un regain au dernier trimestre");
+    else if(up)first="Une année "+desc+", marquée par une progression des résultats";
+    else if(down)first="Une année "+desc+", marquée par une baisse des résultats";
+    else if(regular)first="Une année "+desc+", avec des résultats réguliers";
+    else first="Une année "+desc+", avec des résultats fluctuants";
+    if(annualContrast)first+=". Les résultats sont "+level+" en cette fin d’année";
+  }else{
+    first="Les résultats sont "+level+" pour "+periodName(p.period);
+    if(p.trend==="up")first+=", en progression par rapport à la période précédente";
+    else if(p.trend==="down")first+=", en baisse par rapport à la période précédente";
+    else if(p.stable)first+=", globalement stables par rapport à la période précédente";
+  }
+  const findings={
+    activity:"Les activités restent en retrait.",
+    notions:"Des difficultés subsistent dans les évaluations.",
+    both:"Des difficultés subsistent dans les évaluations et les activités.",
+    activityStrong:"Les résultats dans les activités sont à souligner.",
+    evaluationStrong:"Les résultats dans les évaluations sont à souligner.",
+    bothStrong:"Des réussites dans les évaluations et les activités sont à souligner."
+  };
+  const details=[first+"."];
+  if(plan.finding)details.push(findings[plan.finding]);
+  if(p.absent)details.push("Les absences aux évaluations nuancent le bilan.");
+  else if(p.limited)details.push("Le peu de résultats invite à nuancer ce bilan.");
+  if(p.period.continues){
+    let advice=closingAdvice[plan.advice];
+    if(plan.advice==="congratulate"&&(p.annual&&p.annual.mean<16))advice="Il faudra poursuivre dans cette dynamique l’année prochaine.";
+    if(advice)details.push(advice);
+  }else if(plan.advice==="congratulate"&&(!p.annual||p.annual.mean>=16))details.push("Félicitations pour ces résultats !");
+  return details.join(" ");
+}
 export function generateAppreciation(moyenne,activity,evaluation,attendance,periods=[],context={}){
   const p=analyzeAppreciation(moyenne,activity,evaluation,attendance,periods,context);
-  const text=writeAppreciation(p);
-  if(!p.period?.final)return text;
-  if(p.incomplete)return text.replace(/ Il faudra attendre de nouveaux résultats\./,"");
-  const plan=selectWritingPlan(p);
-  // Le niveau du bulletin reste celui de la dernière période, non une moyenne annuelle inventée.
-  const boundary=text.indexOf(". ");
-  let first=boundary<0?text:text.slice(0,boundary+1);
-  // Décrire les points faibles au passé lorsque la matière n'est pas poursuivie.
-  if(!p.period.continues)first=first
-    .replace(", mais il ne faut pas négliger les activités",", mais les résultats dans les activités sont en retrait")
-    .replace(", même si une marge de progression demeure","")
-    .replace(" et doivent être améliorés","")
-    .replace(", mais des progrès restent possibles","")
-    .replace(", mais des progrès restent nécessaires dans l'ensemble",", avec des difficultés qui demeurent");
-  const annualTrend=p.annual&&Math.abs(p.annual.delta)>=2?(p.annual.delta>0?"up":"down"):null;
-  if(p.period.current===3&&annualTrend&&annualTrend===p.trend){
-    first=first.replace("par rapport à la période précédente","depuis le début de l'année").replace(", avec une évolution encourageante",", avec une progression depuis le début de l'année").replace(", malgré une baisse des résultats",", malgré une baisse depuis le début de l'année").replace(", mais les progrès sont encourageants",", mais la progression depuis le début de l'année est encourageante");
-  }else if(p.period.current===3&&annualTrend){
-    first+=" "+(annualTrend==="up"?"Les résultats ont progressé depuis le début de l’année.":"Les résultats ont baissé depuis le début de l’année.");
-  }
-  first="Pour "+periodName(p.period)+", "+first.charAt(0).toLowerCase()+first.slice(1);
-  if(!p.period.continues)return first+(plan.advice==="congratulate"?" Félicitations pour ces résultats !":"");
-  const advice=boundary<0?"":text.slice(boundary+2);
-  if(!advice)return first;
-  if(plan.advice==="congratulate")return first+" Félicitations pour ces résultats, il faudra poursuivre ainsi l'année prochaine.";
-  return first+" L'année prochaine, "+advice.charAt(0).toLowerCase()+advice.slice(1);
+  return p.period?.final?writeFinal(p):writeAppreciation(p);
 }
 export {analyzeAppreciation,writeAppreciation,selectWritingPlan};

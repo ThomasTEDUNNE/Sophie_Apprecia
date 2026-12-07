@@ -167,26 +167,39 @@ export function composeObservationPlan(base,tags,allowBaseCompaction=false,perio
   const original=String(base||"");
   let selected=tags;
   const warnings=[];
-  const low=/résultats (?:sont très insuffisants|restent (?:insuffisants|fragiles))|bilan reste (?:insuffisant|fragile)|difficultés (?:restent|importantes)|manque de résultats|aucune évaluation/i.test(original);
-  const down=/en baisse|baisse des résultats/i.test(original);
+  const low=/résultats (?:sont très insuffisants|restent (?:insuffisants|fragiles))|bilan reste (?:insuffisant|fragile)|difficultés (?:restent|importantes)|manque de résultats|aucune évaluation|année (?:fragile|insuffisante|très insuffisante)|résultats (?:fragiles|insuffisants|très insuffisants)/i.test(original);
+  const down=/en baisse|baisse des résultats|baisse d’ensemble|recul au dernier trimestre/i.test(original);
   if(tags.includes("Félicitations")&&(low||down)&&!/félicitations/i.test(original)){
     selected=selected.filter(t=>t!=="Félicitations");
     warnings.push("Précisez le motif des félicitations dans le texte : les résultats sont fragiles, insuffisants, en baisse ou le bilan est incomplet. Le bouton reste sélectionné.");
   }
   if(tags.includes("Progrès observés")&&down)warnings.push("Les notes sont en baisse : précisez la nature des progrès observés si nécessaire.");
-  if(period?.final&&!period.continues){
-    const selectedSet=new Set(selected),parts=[];
-    if(selectedSet.has("Travail sérieux"))parts.push("Le travail sérieux est à souligner.");
-    if(selectedSet.has("Travail irrégulier"))parts.push("Le travail a manqué de régularité.");
-    if(selectedSet.has("Participation active"))parts.push("La participation en classe a été appréciée.");
-    if(selectedSet.has("Autonomie"))parts.push("Une bonne autonomie est à souligner.");
-    if(selectedSet.has("Concentration à renforcer"))parts.push("L'attention en classe a parfois été insuffisante.");
-    if(selectedSet.has("Bavardages"))parts.push("Les bavardages ont gêné le travail en classe.");
-    if(selectedSet.has("Comportement à revoir"))parts.push("Le comportement en classe n'a pas toujours été adapté.");
-    if(selectedSet.has("Progrès observés")&&!/progrès|progressé|progression/i.test(original))parts.push("Les progrès observés sont encourageants.");
-    if(selectedSet.has("Félicitations")&&!/félicitations/i.test(original))parts.push("Félicitations !");
-    const suffix=parts.length?" "+parts.join(" "):"";
-    return {base:original,text:original+suffix,spans:suffix?[suffix]:[],warning:warnings.join(" ")};
+  if(period?.final){
+    const has=t=>selected.includes(t);
+    const list=parts=>parts.length<2?(parts[0]||""):parts.slice(0,-1).join(", ")+" et "+parts[parts.length-1];
+    const qualities=[],issues=[];
+    if(has("Travail sérieux")&&has("Travail irrégulier"))issues.push("un travail sérieux mais irrégulier");
+    else if(has("Travail sérieux"))qualities.push("le sérieux du travail");
+    else if(has("Travail irrégulier"))issues.push("un travail irrégulier");
+    if(has("Participation active"))qualities.push("la participation active");
+    if(has("Autonomie"))qualities.push("la bonne autonomie");
+    if(has("Concentration à renforcer"))issues.push("un manque d’attention en classe");
+    if(has("Bavardages")&&has("Comportement à revoir"))issues.push("des bavardages et un comportement parfois inadapté");
+    else if(has("Bavardages"))issues.push("des bavardages en classe");
+    else if(has("Comportement à revoir"))issues.push("un comportement parfois inadapté");
+    const cap=s=>s[0].toUpperCase()+s.slice(1);
+    const parts=[];
+    if(qualities.length)parts.push(cap(list(qualities))+(qualities.length===1?" est à souligner.":" sont à souligner."));
+    if(issues.length)parts.push((qualities.length?"Toutefois, le":"Le")+" bilan est nuancé par "+list(issues)+".");
+    if(has("Progrès observés")&&!/progrès|progressé|progression/i.test(original))parts.push("Les progrès observés sont encourageants.");
+    if(has("Félicitations")&&!/félicitations/i.test(original))parts.push("Félicitations !");
+    if(!parts.length)return {base:original,text:original,spans:[],warning:warnings.join(" ")};
+    const sentences=[...original.matchAll(/[^.!?]+[.!?]+(?:\s+|$)/g)];
+    const boundary=sentences.find(s=>/^(?:Il faudra|Félicitations)/i.test(s[0].trim()))?.index;
+    const at=boundary===undefined?original.length:boundary;
+    const insert=(at===original.length&&original?" ":"")+parts.join(" ")+(at<original.length?" ":"");
+    const text=original.slice(0,at)+insert+original.slice(at);
+    return {base:original,text,spans:[insert],warning:warnings.join(" ")};
   }
   const finish=plan=>({...plan,warning:warnings.join(" ")});
   const integrated=allowBaseCompaction?integrateLocal(original,selected):null;
