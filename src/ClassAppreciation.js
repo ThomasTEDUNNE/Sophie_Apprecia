@@ -1,11 +1,15 @@
 
 import React,{useEffect,useRef,useState} from "react";
 import {CLASS_LENGTHS,generateClassAppreciation} from "./personalAI";
-import {classSource,geminiReady} from "./classAppreciationSource";
+import {classSource,geminiReady,classProfile} from "./classAppreciationSource";
 
 export default function ClassAppreciation({items,rows,ai,onConfigure}){
   const source=classSource(items,rows);
-  const [length,setLength]=useState("short"),[result,setResult]=useState(""),[resultSource,setResultSource]=useState(null);
+  const profile=classProfile(rows);
+  const fingerprint=source+"\n"+JSON.stringify(profile);
+  const [length,setLength]=useState("short"),[results,setResults]=useState({short:"",long:""}),[resultSource,setResultSource]=useState(null);
+  const result=results[length];
+  const setResult=text=>setResults(old=>({...old,[length]:text}));
   const [busy,setBusy]=useState(false),[status,setStatus]=useState("");
   const controller=useRef(null),mounted=useRef(true);
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;controller.current?.abort();};},[]);
@@ -20,8 +24,8 @@ export default function ClassAppreciation({items,rows,ai,onConfigure}){
     const comments=source.split("\n").map(t=>t.trim()).filter(Boolean);
     const abort=new AbortController();controller.current=abort;setBusy(true);setStatus("Génération avec Gemini…");
     try{
-      const text=await generateClassAppreciation(ai,comments,abort.signal,length);
-      if(mounted.current&&!abort.signal.aborted){setResult(text);setResultSource(source);setStatus("");}
+      const variants=await generateClassAppreciation(ai,comments,abort.signal,profile);
+      if(mounted.current&&!abort.signal.aborted){setResults(variants);setResultSource(fingerprint);setStatus("");}
     }catch(e){if(mounted.current&&!abort.signal.aborted)setStatus(e.message||"Génération impossible.");}
     finally{controller.current=null;if(mounted.current)setBusy(false);}
   }
@@ -34,7 +38,7 @@ export default function ClassAppreciation({items,rows,ai,onConfigure}){
     <div className="class-appreciation-heading"><h2>Appréciation générale de la classe</h2><small>{count} / {rows.length} appréciations disponibles</small></div>
     {!ready?<div className="ai-route"><strong>Gemini doit être configuré</strong><button className="primary" onClick={onConfigure}>Configurer Gemini</button></div>:<div className="class-appreciation-tools"><span className="ai-active-label">✓ Google Gemini connecté</span><div className="filter-group" role="group" aria-label="Longueur de l’appréciation">{[["short","Courte"],["long","Longue"]].map(([key,label])=><button type="button" key={key} className={length===key?"selected":""} aria-pressed={length===key} disabled={busy} onClick={()=>setLength(key)}>{label}</button>)}</div><button className="primary" disabled={busy||!source.trim()} onClick={generate}>{busy?"Génération en cours…":"Générer l’appréciation générale"}</button></div>}
     <div className="class-appreciation-result"><textarea aria-label="Appréciation générale" rows={2} value={result} disabled={busy} onChange={e=>setResult(e.target.value)} placeholder="La synthèse de la classe apparaîtra ici…"/><button className="primary" disabled={busy||!result.trim()||result.length>limit} onClick={copy}>Copier vers Pronote</button></div>
-    <div className="class-appreciation-footer"><small className={result.length>limit?"over-limit":""}>{result.length}/{limit} caractères{result.length>limit?" · Raccourcissez le texte ou choisissez le format long.":""}</small>{resultSource!==null&&resultSource!==source&&<small>Les appréciations ont changé. Une nouvelle génération utilisera les textes actuels.</small>}</div>
+    <div className="class-appreciation-footer"><small className={result.length>limit?"over-limit":""}>{result.length}/{limit} caractères{result.length>limit?" · Raccourcissez le texte ou choisissez le format long.":""}</small>{resultSource!==null&&resultSource!==fingerprint&&<small>Les appréciations ont changé. Une nouvelle génération utilisera les textes actuels.</small>}</div>
     {status&&<p role="status">{status}</p>}
     <small className="class-privacy-note">Noms connus masqués automatiquement. Utilisation de Gemini sous réserve d’autorisation de l’établissement.</small>
   </section>;

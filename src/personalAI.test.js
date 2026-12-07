@@ -42,18 +42,29 @@ test("une réponse incomplète ne détruit pas les autres profils valides",async
   }finally{global.fetch=old;}
 });
 
-test("synthèse courte et longue : limites vérifiées et une seule relance si dépassement",async()=>{
-  const old=global.fetch;
-  const response=text=>({ok:true,json:async()=>({candidates:[{content:{parts:[{text}]}}]})});
-  global.fetch=jest.fn().mockResolvedValueOnce(response("a".repeat(181))).mockResolvedValueOnce(response("Bilan satisfaisant.")).mockResolvedValueOnce(response("a".repeat(290))).mockResolvedValue(response("a".repeat(301)));
-  const conf={...DEFAULT_AI,key:"fictive",model:"gemini-test"};
-  try{
-    expect(await generateClassAppreciation(conf,["Résultats satisfaisants."],undefined,"short")).toBe("Bilan satisfaisant.");
-    expect(global.fetch).toHaveBeenCalledTimes(2);
-    expect(global.fetch.mock.calls[0][1].body).toContain("Maximum absolu 180 caractères");
-    expect((await generateClassAppreciation(conf,["Bilan solide."],undefined,"long")).length).toBe(290);
-    expect(global.fetch.mock.calls[2][1].body).toContain("Maximum absolu 300 caractères");
-    await expect(generateClassAppreciation(conf,["Bilan solide."],undefined,"long")).rejects.toThrow("300 caractères");
-    expect(global.fetch).toHaveBeenCalledTimes(5);
-  }finally{global.fetch=old;}
+
+test("synthèse collective : deux formats en un appel, niveau imposé et reprise si invalide",async()=>{
+ const old=global.fetch;
+ const profile={opening:"Le niveau de la classe est bon.",niveau:"bon",moyenne:14};
+ const short=profile.opening+" Les résultats sont encourageants.";
+ const long=short+" Les écarts de résultats invitent à poursuivre les efforts.";
+ const response=value=>({ok:true,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify(value)}]}}]})});
+ global.fetch=jest.fn().mockResolvedValueOnce(response({short:"Un bilan satisfaisant.",long})).mockResolvedValueOnce(response({short,long}));
+ const conf={...DEFAULT_AI,key:"fictive",model:"gemini-test"};
+ try{
+  expect(await generateClassAppreciation(conf,["Résultats satisfaisants."],undefined,profile)).toEqual({short,long});
+  expect(global.fetch).toHaveBeenCalledTimes(2);
+  const prompt=JSON.parse(global.fetch.mock.calls[0][1].body).contents[0].parts[0].text;
+  expect(prompt).toContain("maximum absolu 180 caractères");
+  expect(prompt).toContain("maximum absolu 300 caractères");
+  expect(prompt).toContain(profile.opening);
+  expect(prompt).toContain("Indicateurs collectifs anonymisés");
+  expect(prompt).not.toContain("reprendre les notions étudiées");
+  global.fetch.mockReset().mockResolvedValue(response({short,long}));
+  expect(await generateClassAppreciation(conf,["Bilan solide."],undefined,profile)).toEqual({short,long});
+  expect(global.fetch).toHaveBeenCalledTimes(1);
+  global.fetch.mockReset().mockResolvedValue(response({short:profile.opening+" "+"a".repeat(180)+".",long}));
+  await expect(generateClassAppreciation(conf,["Bilan solide."],undefined,profile)).rejects.toThrow("180 et 300");
+  expect(global.fetch).toHaveBeenCalledTimes(2);
+ }finally{global.fetch=old;}
 });
