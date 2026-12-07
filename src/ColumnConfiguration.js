@@ -1,11 +1,13 @@
 import React, { useRef, useState } from "react";
 import { applyColumnDetection, buildRows, detectColumnSettings, inferConfig } from "./engine";
 
+import {schoolPeriod} from "./schoolPeriod";
+
 export const roles=[["ignore","Ignorer"],["name","Nom et prénom"],["firstname","Prénom"],["t1","Moyenne T1 / S1"],["t2","Moyenne T2 / S2"],["t3","Moyenne T3"],["eval","Évaluation"],["activity","Activité"]];
 export const uniqueRoles=new Set(["name","firstname","t1","t2","t3"]);
 export const numericRoles=new Set(["t1","t2","t3","eval","activity"]);
 const graded=r=>["eval","activity"].includes(r);
-export default function ColumnConfiguration({raw,config,setConfig,startLine,setStartLine,onDirty,filename,onGenerate}){
+export default function ColumnConfiguration({raw,config,setConfig,startLine,setStartLine,onDirty,filename,onGenerate,periodSettings={mode:"trimester",override:0,continues:false},setPeriodSettings}){
   const [active,setActive]=useState(0),[hideIgnored,setHideIgnored]=useState(false);
   const [generationCue,setGenerationCue]=useState(0);
   const headerRefs=useRef(new Map()),rowRefs=useRef(new Map()),previewRef=useRef(null);
@@ -23,14 +25,22 @@ export default function ColumnConfiguration({raw,config,setConfig,startLine,setS
     if(fromPreview){setHideIgnored(false);requestAnimationFrame(()=>rowRefs.current.get(i)?.scrollIntoView({block:"nearest",behavior:"smooth"}));}
     else{const el=headerRefs.current.get(i),area=previewRef.current;if(el&&area){const nameWidth=headerRefs.current.get(0)?.getBoundingClientRect().width||126;const pinnedWidth=55+nameWidth;const dx=el.getBoundingClientRect().left-area.getBoundingClientRect().left-pinnedWidth-8;area.scrollTo({left:i===0?0:Math.max(0,area.scrollLeft+dx),behavior:"smooth"});}}
   }
-  let example=[];try{example=buildRows(raw,config,startLine).slice(0,3);}catch{}
+  const period=schoolPeriod(config,periodSettings);
+  function updatePeriod(change){setPeriodSettings?.(old=>({...old,...change}));onDirty();}
+  let example=[];try{example=buildRows(raw,config,startLine,periodSettings).slice(0,3);}catch{}
   return <section className="glass-panel config-panel">
     <div className="config-title"><div><h2>Configuration des colonnes</h2><p>{filename} · {config.length} colonnes</p></div><div className={"generate-glass"+(generationReady?" generation-ready generation-cue-"+(generationCue%2):"")}><button className="primary" onClick={onGenerate}>Générer les appréciations <span aria-hidden="true">→</span></button></div></div>
+    <div className="school-period-bar">
+      <div className="filter-group" role="group" aria-label="Organisation de l'année">{[["trimester","Trimestres"],["semester","Semestres"]].map(([value,label])=><button type="button" key={value} className={period.mode===value?"selected":""} aria-pressed={period.mode===value} onClick={()=>updatePeriod({mode:value,override:0,continues:false})}>{label}</button>)}</div>
+      <label className="period-override">Période (facultatif) <select aria-label="Période du bulletin" value={periodSettings.override||0} onChange={e=>updatePeriod({override:Number(e.target.value)})}><option value={0}>Auto{period.current&&!periodSettings.override?" · "+period.label:""}</option>{Array.from({length:period.mode==="semester"?2:3},(_,i)=><option key={i+1} value={i+1}>{period.mode==="semester"?"Semestre ":"Trimestre "}{i+1}</option>)}</select></label>
+      {period.final&&<label className="period-continues"><input type="checkbox" checked={periodSettings.continues===true} onChange={e=>updatePeriod({continues:e.target.checked})}/> Matière poursuivie l'année prochaine</label>}
+      {period.conflict?<small role="alert">La période ne correspond pas aux colonnes configurées.</small>:period.missingHistory?<small>Historique incomplet : aucune évolution ne sera inventée.</small>:!period.current?<small>Sans moyenne de période, choisissez-la si nécessaire.</small>:null}
+    </div>
     <div className="config-split"><div className="config-left">
     <div className="config-pane-header"><div className="section-heading config-table-heading"><strong>Colonnes à configurer</strong><small>{visible.length} / {config.length}</small></div><div className="config-pane-tools"><label className="hide-ignored"><input type="checkbox" checked={hideIgnored} onChange={e=>setHideIgnored(e.target.checked)}/> Masquer les ignorées</label></div></div>
     <div className="vertical-config"><table><thead><tr><th scope="col">Colonne</th><th scope="col">Type</th><th scope="col">Sur</th><th scope="col">Coef.</th></tr></thead><tbody>{visible.map(i=>{
       const c=config[i],d=detectColumnSettings(raw,i,startLine),meta=raw.slice(1,startLine).map(r=>r[i]).filter(Boolean);
-      return <tr key={i} ref={el=>{if(el)rowRefs.current.set(i,el);else rowRefs.current.delete(i);}} className={active===i?"active-config":""} onClick={()=>focusColumn(i,false)}><td><button className="config-column-name" onClick={()=>focusColumn(i,false)}><strong>Colonne {i+1}</strong>{raw[0][i]&&<small>{raw[0][i]}</small>}</button>{meta.length>0&&<small className="column-meta">{meta.join(" · ")}</small>}</td><td><select aria-label={"Type colonne "+(i+1)} value={c.role} onFocus={()=>focusColumn(i,false)} onChange={e=>patch(i,{role:e.target.value})}>{roles.map(([r,l])=><option key={r} value={r}>{l}</option>)}</select></td><td>{numericRoles.has(c.role)?<><input aria-label={"Barème colonne "+(i+1)} type="number" min=".01" step="any" value={c.scale} onChange={e=>patch(i,{scale:e.target.value,manualScale:true})}/><small>{c.manualScale?"Manuel":d.detectedScale?"Détecté":"Défaut"}</small></>:"—"}</td><td>{graded(c.role)?<><input aria-label={"Coefficient colonne "+(i+1)} type="number" min=".01" step="any" value={c.weight} onChange={e=>patch(i,{weight:e.target.value,manualWeight:true})}/><small>{c.manualWeight?"Manuel":d.detectedWeight?"Détecté":"Défaut"}</small></>:"—"}</td></tr>;
+      return <tr key={i} ref={el=>{if(el)rowRefs.current.set(i,el);else rowRefs.current.delete(i);}} className={active===i?"active-config":""} onClick={()=>focusColumn(i,false)}><td><button className="config-column-name" onClick={()=>focusColumn(i,false)}><strong>Colonne {i+1}</strong>{raw[0][i]&&<small>{raw[0][i]}</small>}</button>{meta.length>0&&<small className="column-meta">{meta.join(" · ")}</small>}</td><td><select aria-label={"Type colonne "+(i+1)} value={c.role} onFocus={()=>focusColumn(i,false)} onChange={e=>patch(i,{role:e.target.value})}>{roles.filter(([r])=>r!=="t3"||period.mode==="trimester"||c.role==="t3").map(([r,l])=><option key={r} value={r}>{/^t[123]$/.test(r)?"Moyenne "+(period.mode==="semester"?"S":"T")+r[1]:l}</option>)}</select></td><td>{numericRoles.has(c.role)?<><input aria-label={"Barème colonne "+(i+1)} type="number" min=".01" step="any" value={c.scale} onChange={e=>patch(i,{scale:e.target.value,manualScale:true})}/><small>{c.manualScale?"Manuel":d.detectedScale?"Détecté":"Défaut"}</small></>:"—"}</td><td>{graded(c.role)?<><input aria-label={"Coefficient colonne "+(i+1)} type="number" min=".01" step="any" value={c.weight} onChange={e=>patch(i,{weight:e.target.value,manualWeight:true})}/><small>{c.manualWeight?"Manuel":d.detectedWeight?"Détecté":"Défaut"}</small></>:"—"}</td></tr>;
     })}</tbody></table>{!visible.length&&<p>Aucune colonne dans ce filtre.</p>}</div>
     </div><div className="config-right">
     <div className="preview-panel">

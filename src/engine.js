@@ -1,4 +1,5 @@
 import {generateAppreciation} from "./appreciationEngine";
+import {schoolPeriod} from "./schoolPeriod";
 export {generateAppreciation} from "./appreciationEngine";
 
 export function parseDelimited(input) {
@@ -75,7 +76,9 @@ export function applyColumnDetection(config, raw, index, firstDataIndex) {
   return {...config,scale:config.manualScale?config.scale:d.scale,weight:config.manualWeight?config.weight:d.weight,detectedScale:d.detectedScale,detectedWeight:d.detectedWeight};
 }
 
-export function buildRows(rawRows, config, firstDataIndex=1) {
+export function buildRows(rawRows, config, firstDataIndex=1, settings) {
+  const period=settings?schoolPeriod(config,settings):null;
+  if(period?.conflict)throw Error("La période choisie ne correspond pas aux colonnes configurées.");
   const nameIndex=config.findIndex(c=>c.role==="name"), firstIndex=config.findIndex(c=>c.role==="firstname");
   if(nameIndex<0)throw Error("Sélectionnez une colonne Nom.");
   const output=[];
@@ -96,11 +99,13 @@ export function buildRows(rawRows, config, firstDataIndex=1) {
       }
     });
     const e=weightedAverage(evaluations),a=weightedAverage(activities),overall=weightedAverage([...evaluations,...activities]);
-    const known=periods.filter(x=>x!==null),latest=known.length?known[known.length-1]:overall;
+    const known=periods.filter(x=>x!==null),latest=period?.current?(periods[period.current-1]??overall):known.length?known[known.length-1]:overall;
     const attendance=noted+abs?100*noted/(noted+abs):null;
     const display=x=>x===null?"—":x.toFixed(2).replace(".",",");
-    const appreciation=generateAppreciation(latest,a,e,attendance,periods,{noted}).trim();
-    output.push({Nom:[name,firstname].filter(Boolean).join(" "),"Moy. T1":display(periods[0]),"Moy. T2":display(periods[1]),"Moy. T3":display(periods[2]),"Moy Evaluation":display(e),"Moy Activités":display(a),"% Présence":attendance===null?"—":Math.round(attendance)+" %","Moyenne":display(latest),"Appréciation":appreciation});
+    const context={noted,...(period?.current?{period}: {})};
+    const appreciation=generateAppreciation(latest,a,e,attendance,periods,context).trim();
+    const finalTemplates=period?.final?{yes:generateAppreciation(latest,a,e,attendance,periods,{noted,period:{...period,continues:true}}),no:generateAppreciation(latest,a,e,attendance,periods,{noted,period:{...period,continues:false}})}:null;
+    output.push({Nom:[name,firstname].filter(Boolean).join(" "),"Moy. T1":display(periods[0]),"Moy. T2":display(periods[1]),"Moy. T3":display(periods[2]),"Moy Evaluation":display(e),"Moy Activités":display(a),"% Présence":attendance===null?"—":Math.round(attendance)+" %","Moyenne":display(latest),"Appréciation":appreciation,...(period?.current?{schoolPeriod:period}:{}),...(finalTemplates?{finalTemplates}:{})});
   }
   if(!output.length)throw Error("Aucun élève trouvé. Vérifiez le nom et la première ligne.");
   return output;

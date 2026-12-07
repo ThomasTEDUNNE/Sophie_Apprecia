@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { parseDelimited, inferConfig, buildRows, applyColumnDetection } from "./engine";
+import {inferSchoolMode} from "./schoolPeriod";
 import ColumnConfiguration, { numericRoles } from "./ColumnConfiguration";
 import Humanizer from "./Humanizer";
 import AISettings from "./AISettings";
@@ -30,6 +31,7 @@ export default function App(){
   const [raw,setRaw]=useState([]),[config,setConfig]=useState([]),[startLine,setStartLine]=useState(1);
   const [paste,setPaste]=useState(""),[rows,setRows]=useState([]),[revision,setRevision]=useState(0),[error,setError]=useState("");
   const [appreciations,setAppreciations]=useState([]);
+  const [periodSettings,setPeriodSettings]=useState({mode:"trimester",override:0,continues:false});
   const [filename,setFilename]=useState(""),[dirty,setDirty]=useState(false);
   const go=t=>{setTab(t);window.scrollTo({top:0,behavior:"auto"});};
   function importText(text,label){
@@ -42,6 +44,7 @@ export default function App(){
       const nameCol=initialConfig.findIndex(c=>c.role==="name");
       let first=1;
       if(/^\d+\s+élèves?$/i.test(String(data[1]?.[nameCol]??"").trim())){first=2;while(first<data.length-1&&!String(data[first]?.[nameCol]??"").trim())first++;}
+      setPeriodSettings({mode:inferSchoolMode(data[0],initialConfig),override:0,continues:false});
       setRaw(data);setConfig(initialConfig.map((c,i)=>applyColumnDetection(c,data,i,first)));setStartLine(first);setRows([]);setAppreciations([]);setRevision(x=>x+1);setFilename(label);setError("");setDirty(false);setPaste("");go("config");
     }catch(e){setError(e.message);}
   }
@@ -54,18 +57,18 @@ export default function App(){
   function generate(){
     try{
       if(config.some(c=>numericRoles.has(c.role)&&(!Number.isFinite(Number(c.scale))||Number(c.scale)<=0||!Number.isFinite(Number(c.weight))||Number(c.weight)<=0)))throw Error("Chaque barème et coefficient doit être strictement positif.");
-      const next=buildRows(raw,config,startLine);
+      const next=buildRows(raw,config,startLine,periodSettings);
       if(rows.length&&!window.confirm("Regénérer les appréciations ? Les modifications et le suivi des copies seront réinitialisés."))return;
       setRows(next);setAppreciations([]);setRevision(x=>x+1);setDirty(false);setError("");go("humanizer");
     }catch(e){setError(e.message);}
   }
   function clear(){
     if(!window.confirm("Effacer définitivement les données de cette session ?"))return;
-    setRaw([]);setConfig([]);setRows([]);setAppreciations([]);setPaste("");setFilename("");setError("");setDirty(false);setRevision(x=>x+1);go("import");
+    setPeriodSettings({mode:"trimester",override:0,continues:false});setRaw([]);setConfig([]);setRows([]);setAppreciations([]);setPaste("");setFilename("");setError("");setDirty(false);setRevision(x=>x+1);go("import");
   }
   return <div className={"sophie-shell"+(tab==="config"?" config-shell":"")+(collapsed?" nav-collapsed":"")}>
     <div className="sophie-brand-panel glass-panel">
-      <div className="nav-brand"><div className="brand"><img className="brand-logo" src={process.env.PUBLIC_URL+"/sophie-logo.svg"} alt="SOPHIE"/></div><div className="brand-subtitle">V3.0.7</div></div>
+      <div className="nav-brand"><div className="brand"><img className="brand-logo" src={process.env.PUBLIC_URL+"/sophie-logo.svg"} alt="SOPHIE"/></div><div className="brand-subtitle">V3.0.8</div></div>
       <button className="nav-toggle nav-edge-toggle" type="button" aria-label={collapsed?"Développer le menu":"Réduire le menu"} aria-expanded={!collapsed} title={collapsed?"Développer le menu":"Réduire le menu"} onClick={toggleNav}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={collapsed?"m9 6 6 6-6 6":"m15 6-6 6 6 6"}/></svg></button>
     </div>
     <header className="sophie-top"><div><h1>Assistant d’appréciations</h1><p>Système Optimisé Pour Harmoniser les Interactions Éducatives</p></div></header>
@@ -83,7 +86,7 @@ export default function App(){
         <div className="import-actions"><button className="primary" disabled={!paste.trim()} onClick={()=>importText(paste,"Presse-papier Pronote")}>Importer le tableau</button>{raw.length>0&&<button onClick={()=>go("config")}>Reprendre la classe en cours</button>}</div>
         <details><summary>Guide d’utilisation</summary><ol><li>Dans Pronote, ouvrez Notes, sélectionnez la classe et récupérez les notes dans le presse-papier.</li><li>Collez directement le tableau ici ou importez un fichier CSV.</li><li>Identifiez les colonnes Nom, Prénom, périodes, Évaluation et Activité. Ajustez les barèmes, coefficients et première ligne.</li><li>Générez les appréciations pour ouvrir directement l’atelier de rédaction.</li><li>Relisez, précisez et copiez chaque appréciation dans Pronote.</li></ol><p>Pour les compétences seules, créez un devoir noté dans Pronote si nécessaire.</p><p><a href="https://etreprof.fr/ressources/4327/rediger-des-appreciations-efficaces-et-constructives-en-secondaire-mode-d-emploi" target="_blank" rel="noreferrer">Conseils de rédaction pédagogique</a></p></details>
       </section>}
-      {tab==="config"&&raw.length>0&&<ColumnConfiguration key={filename+revision} raw={raw} config={config} setConfig={setConfig} startLine={startLine} setStartLine={setStartLine} onDirty={()=>setDirty(true)} filename={filename} onGenerate={generate}/>}
+      {tab==="config"&&raw.length>0&&<ColumnConfiguration key={filename+revision} raw={raw} config={config} setConfig={setConfig} startLine={startLine} setStartLine={setStartLine} onDirty={()=>setDirty(true)} filename={filename} onGenerate={generate} periodSettings={periodSettings} setPeriodSettings={setPeriodSettings}/>}
       <div hidden={tab!=="ai"}><AISettings config={ai} setConfig={setAI} onContinue={()=>go(rows.length?"humanizer":raw.length?"config":"import")} continueLabel={rows.length?"Accéder aux appréciations":raw.length?"Configurer la classe":"Importer une classe"}/></div>
       {rows.length>0&&<div hidden={tab!=="humanizer"}><Humanizer key={revision} rows={rows} ai={ai} onItems={setAppreciations} onConfigure={()=>go("ai")} onModel={(model,used)=>setAI(old=>old.provider===used.provider&&old.key===used.key?{...old,model}:old)}/></div>}
       {rows.length>0&&<div className="class-appreciation-workspace" hidden={tab!=="general"}><ClassAppreciation key={revision} items={appreciations} rows={rows} ai={ai} onConfigure={()=>go("ai")}/></div>}

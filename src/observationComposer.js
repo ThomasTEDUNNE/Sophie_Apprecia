@@ -163,7 +163,7 @@ function integrateLocal(base,tags){
 }
 // Les sélections ambiguës sont conservées dans l'interface, mais les félicitations
 // non motivées ne sont pas ajoutées au bulletin avant précision de l'enseignant.
-export function composeObservationPlan(base,tags,allowBaseCompaction=false){
+export function composeObservationPlan(base,tags,allowBaseCompaction=false,period){
   const original=String(base||"");
   let selected=tags;
   const warnings=[];
@@ -174,6 +174,20 @@ export function composeObservationPlan(base,tags,allowBaseCompaction=false){
     warnings.push("Précisez le motif des félicitations dans le texte : les résultats sont fragiles, insuffisants, en baisse ou le bilan est incomplet. Le bouton reste sélectionné.");
   }
   if(tags.includes("Progrès observés")&&down)warnings.push("Les notes sont en baisse : précisez la nature des progrès observés si nécessaire.");
+  if(period?.final&&!period.continues){
+    const selectedSet=new Set(selected),parts=[];
+    if(selectedSet.has("Travail sérieux"))parts.push("Le travail sérieux est à souligner.");
+    if(selectedSet.has("Travail irrégulier"))parts.push("Le travail a manqué de régularité.");
+    if(selectedSet.has("Participation active"))parts.push("La participation en classe a été appréciée.");
+    if(selectedSet.has("Autonomie"))parts.push("Une bonne autonomie est à souligner.");
+    if(selectedSet.has("Concentration à renforcer"))parts.push("L'attention en classe a parfois été insuffisante.");
+    if(selectedSet.has("Bavardages"))parts.push("Les bavardages ont gêné le travail en classe.");
+    if(selectedSet.has("Comportement à revoir"))parts.push("Le comportement en classe n'a pas toujours été adapté.");
+    if(selectedSet.has("Progrès observés")&&!/progrès|progressé|progression/i.test(original))parts.push("Les progrès observés sont encourageants.");
+    if(selectedSet.has("Félicitations")&&!/félicitations/i.test(original))parts.push("Félicitations !");
+    const suffix=parts.length?" "+parts.join(" "):"";
+    return {base:original,text:original+suffix,spans:suffix?[suffix]:[],warning:warnings.join(" ")};
+  }
   const finish=plan=>({...plan,warning:warnings.join(" ")});
   const integrated=allowBaseCompaction?integrateLocal(original,selected):null;
   if(integrated&&integrated.text.length<=500)return finish(integrated);

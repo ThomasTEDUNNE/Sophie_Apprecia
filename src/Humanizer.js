@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { LIMIT, localVariant, humanizeGeneratedTemplate } from "./humanizerService";
 import {DEFAULT_AI,PROVIDERS,chooseRoute,personalBatch,autoConnect} from "./personalAI";
 import "./glass.css";
+import {safePeriodVariant} from "./schoolPeriod";
 import {observations,composeObservationPlan,restoreObservationBase,sortObservations} from "./observationComposer";
 
 const modes = [
@@ -23,7 +24,7 @@ export function Icon({name}) {
 }
 
 const initial = rows => rows.map((r,i)=>({
-  id:i, original:r["Appréciation"], text:r["Appréciation"], tone:"neutre",
+  id:i, period:r.schoolPeriod, original:r["Appréciation"], text:r["Appréciation"], tone:"neutre",
   generated:false, copied:null, tags:[], observationPlan:null, edited:false, source:"original", error:"", variants:null
 }));
 export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigure}) {
@@ -63,11 +64,18 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigur
       return;
     }
     const nextTags=previous.intact?tags:[label];
-    const plan=composeObservationPlan(previous.base,nextTags,previous.intact&&!item.edited&&item.source!=="ia");
+    const plan=composeObservationPlan(previous.base,nextTags,previous.intact&&!item.edited&&item.source!=="ia",item.period);
     if(plan.text.length>LIMIT){
       patch(item.id,{error:"Cette précision dépasserait 500 caractères. Texte précédent conservé."});return;
     }
     patch(item.id,{tags:nextTags,text:plan.text,observationPlan:plan,edited:item.edited||!previous.intact,error:plan.warning||""});
+  }
+  function changeContinuation(item,continues){
+    if(item.edited&&!window.confirm("Remplacer le texte modifié par le bilan de fin d'année adapté ?"))return;
+    const period={...item.period,continues},original=rows[item.id].finalTemplates?.[continues?"yes":"no"];
+    if(!original)return;
+    const plan=composeObservationPlan(original,item.tags,true,period);
+    patch(item.id,{period,original,text:plan.text,observationPlan:plan,variants:null,generated:false,source:"original",edited:false,error:plan.warning||"",retryReason:""});
   }
   async function getVariants(item,signal,force=false) {
     // Ne jamais transmettre text, note, tags, nom, moyenne ou objet ligne.
@@ -82,13 +90,13 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigur
   function buildVariants(item,response){
     return Object.fromEntries(modes.map(({key})=>{
       const value=response?.[key];
-      return [key,typeof value==="string"&&value.trim()&&value.length<=LIMIT
+      return [key,typeof value==="string"&&value.trim()&&value.length<=LIMIT&&safePeriodVariant(value,item.period,item.original)
         ?{text:value,source:"ia"}
         :{text:localVariant(item.original,key),source:"local"}];
     }));
   }
   function applyVariant(item,tone,variant,extra={}){
-    const plan=composeObservationPlan(variant.text,item.tags,variant.source==="local");
+    const plan=composeObservationPlan(variant.text,item.tags,variant.source==="local",item.period);
     const text=plan.text;
     if(text.length>LIMIT){
       patch(item.id,{...extra,error:"Cette variante avec les précisions dépasse 500 caractères. Texte précédent conservé."});
@@ -228,13 +236,13 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigur
     {visible.map(item=>{
       const row=rows[item.id], done=isCopied(item), status=done?"copied":item.copied!==null?"changed":item.generated?"generated":"original";
       return <article key={item.id} ref={el=>{if(el)cards.current.set(item.id,el);else cards.current.delete(item.id);}} className={"student-card "+status+(active===item.id?" next-active":"")}>
-        <header className="student-header"><div className="student-name"><strong>{row.Nom}</strong>{<small>Évaluations : {row["Moy Evaluation"]??"—"} · Activités : {row["Moy Activités"]??row["Moy TP"]??"—"} · Moyenne : {row.Moyenne||"—"}{["Moy. T1","Moy. T2","Moy. T3"].filter(k=>row[k]&&row[k]!=="—").map(k=>" · "+k.replace("Moy. ","")+": "+row[k]).join("")}</small>}</div>
+        <header className="student-header"><div className="student-name"><strong>{row.Nom}</strong>{<small>Évaluations : {row["Moy Evaluation"]??"—"} · Activités : {row["Moy Activités"]??row["Moy TP"]??"—"} · Moyenne : {row.Moyenne||"—"}{["Moy. T1","Moy. T2","Moy. T3"].filter(k=>row[k]&&row[k]!=="—").map(k=>" · "+k.replace("Moy. ","").replace(/^T/,row.schoolPeriod?.mode==="semester"?"S":"T")+": "+row[k]).join("")}</small>}</div>
           <div className="tones" aria-label="Ton rédactionnel">{modes.map(m=><button key={m.key} type="button" className={"tone "+m.key+(item.variants?.[m.key]?.source==="ia"?" tone-ready":"")} title={m.label+(item.variants?.[m.key]?" — variante disponible immédiatement":" — humaniser avec l’IA")} aria-label={m.label} aria-pressed={item.source==="ia"&&item.tone===m.key} disabled={busy||copyBusy} onClick={()=>selectTone(item,m.key)}><Icon name={m.icon}/></button>)}<button className="tone sophie-local" title="SOPHIE (Local) — reformuler sans IA" aria-label="SOPHIE Local" aria-pressed={item.source!=="ia"} disabled={busy||copyBusy} onClick={()=>run([{...item,tone:"neutre"}],false)}><img src={process.env.PUBLIC_URL+"/sophie-logo.svg"} alt=""/><span>SOPHIE</span></button></div>
         </header>
         <div className="copy-line"><textarea aria-label={"Appréciation de "+row.Nom} rows={compact?2:3} value={item.text} disabled={busy||copyBusy} onChange={e=>patch(item.id,{text:e.target.value,edited:true,error:""})}/><button type="button" className={"copy-button "+(done?"success":"")} disabled={busy||copyBusy||!item.text.trim()||item.text.length>LIMIT} onClick={()=>copy(item)}><Icon name={done?"check":"copy"}/><span>{done?"Copiée":status==="changed"?"Recopier vers Pronote":"Copier vers Pronote"}</span></button></div>
         <footer className="student-footer"><small className={item.text.length>LIMIT?"over-limit":""}>{item.text.length}/{LIMIT} caractères{item.text.length>300&&item.text.length<=LIMIT?" · au-delà de la cible de 300":""} · {done?"Copiée":status==="changed"?"À recopier":item.source==="ia"?"Humanisée IA":"SOPHIE Local"}</small>{item.variants&&!allTonesReady(item)&&chooseRoute(ai)!=="local"&&<button type="button" className="retry-ai" disabled={busy||copyBusy} title="Relancer les trois variantes uniquement pour cet élève" aria-label={"Réessayer l’IA pour "+row.Nom} onClick={()=>run([item],true,false,true)}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6m2-12v6h-6"/></svg> Réessayer IA</button>}</footer>
         {item.error&&<p role="status" className="student-notice">{item.error}</p>}
-        <div className="student-details always-visible"><div className="observation-tags" aria-label="Précisions à ajouter à l’appréciation">{observations.map(([label])=><button key={label} disabled={busy||copyBusy} aria-pressed={item.tags.includes(label)} onClick={()=>toggleObservation(item,label)}>{item.tags.includes(label)?"✓ ":""}{label}</button>)}</div></div>
+        <div className="student-details always-visible">{item.period?.final&&<label className="period-continues"><input type="checkbox" checked={item.period.continues} disabled={busy||copyBusy} onChange={e=>changeContinuation(item,e.target.checked)}/> Matière poursuivie l’année prochaine</label>}<div className="observation-tags" aria-label="Précisions à ajouter à l’appréciation">{observations.map(([label])=><button key={label} disabled={busy||copyBusy} aria-pressed={item.tags.includes(label)} onClick={()=>toggleObservation(item,label)}>{item.tags.includes(label)?"✓ ":""}{label}</button>)}</div></div>
       </article>
     })}
     {bulkLoading&&createPortal(<div className="humanize-loading" role="dialog" aria-modal="true" aria-labelledby="humanize-loading-title"><div className="humanize-loading-card"><img className="loading-logo" src={process.env.PUBLIC_URL+"/sophie-logo.svg"} alt="SOPHIE"/><div className="loading-spinner" aria-hidden="true"/><h2 id="humanize-loading-title">Humanisation de la classe</h2><p role="status">{progress.stage}</p><div className="loading-numbers"><strong>{progress.done} / {progress.total}</strong><span>{Math.round(100*progress.done/Math.max(1,progress.total))} %</span></div><div className="progress-track" role="progressbar" aria-label="Traitement de la classe" aria-valuenow={progress.done} aria-valuemax={progress.total}><span style={{width:100*progress.done/Math.max(1,progress.total)+"%"}}/></div><p>{progress.ready} élève(s) avec les trois tons IA disponibles</p><p className="loading-help">Les variantes reçues restent en mémoire. Aucun nom ni prénom n’est transmis.</p><button autoFocus onClick={()=>controller.current?.abort()}>Arrêter le traitement</button></div></div>,document.body)}

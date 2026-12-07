@@ -1,11 +1,13 @@
+import {periodName} from "./schoolPeriod";
 // Moteur rédactionnel déterministe : analyse, règles de priorité, concaténation.
 function analyzeAppreciation(moyenne,activity,evaluation,attendance,periods=[],context={}){
   const valid=x=>typeof x==="number"&&Number.isFinite(x)&&x>=0&&x<=20;
   const known=periods.filter(valid);
-  const overall=known.length?known[known.length-1]:valid(moyenne)?moyenne:null;
+  const period=context.period;
+  const overall=period?.current?(valid(periods[period.current-1])?periods[period.current-1]:valid(moyenne)?moyenne:null):known.length?known[known.length-1]:valid(moyenne)?moyenne:null;
   const e=valid(evaluation)?evaluation:null,a=valid(activity)?activity:null;
-  const last=periods.reduce((index,value,i)=>valid(value)?i:index,-1);
-  const delta=last>0&&valid(periods[last-1])?periods[last]-periods[last-1]:null;
+  const last=period?.current?period.current-1:periods.reduce((index,value,i)=>valid(value)?i:index,-1);
+  const delta=last>0&&valid(periods[last-1])&&valid(overall)?overall-periods[last-1]:null;
   const trend=delta!==null&&Math.abs(delta)>=2?(delta>0?"up":"down"):null;
   const level=overall===null?"unknown":overall>=18?"excellent":overall>=16?"veryGood":overall>=14?"good":overall>=12?"satisfactory":overall>=10?"fragile":overall>=8?"insufficient":"difficult";
   const absent=typeof attendance==="number"&&Number.isFinite(attendance)&&attendance<55;
@@ -18,8 +20,9 @@ function analyzeAppreciation(moyenne,activity,evaluation,attendance,periods=[],c
   const weaker=behind(e)&&behind(a)?"both":behind(e)?"evaluation":behind(a)?"activity":null;
   const stronger=ahead(e)&&ahead(a)?"both":ahead(e)?"evaluation":ahead(a)?"activity":null;
   const single=e!==null&&a===null?"evaluation":a!==null&&e===null?"activity":null;
-  const limited=known.length===0&&context.noted===1;
-  return {overall,e,a,trend,level,absent,incomplete,focus,single,limited,weaker,stronger};
+  const limited=(period?.current?!valid(periods[last]):known.length===0)&&context.noted===1;
+  const annual=period?.final&&periods.slice(0,period.current).length===period.current&&periods.slice(0,period.current).every(valid)?{delta:periods[last]-periods[0]}:null;
+  return {overall,e,a,trend,level,absent,incomplete,focus,single,limited,weaker,stronger,period,annual};
 }
 // Les notes déterminent le bilan et le conseil, pas un inventaire des moyennes.
 const OPENINGS={
@@ -94,6 +97,22 @@ function writeAppreciation(p){
  return first+". "+second;
 }
 export function generateAppreciation(moyenne,activity,evaluation,attendance,periods=[],context={}){
-  return writeAppreciation(analyzeAppreciation(moyenne,activity,evaluation,attendance,periods,context));
+  const p=analyzeAppreciation(moyenne,activity,evaluation,attendance,periods,context);
+  const text=writeAppreciation(p);
+  if(!p.period?.final)return text;
+  if(p.incomplete)return text.replace(/ Il faudra attendre de nouveaux résultats\./,"");
+  const plan=selectWritingPlan(p);
+  // Le niveau du bulletin reste celui de la dernière période, non une moyenne annuelle inventée.
+  const boundary=text.indexOf(". ");
+  let first=(boundary<0?text:text.slice(0,boundary+1)).replace(/^(Les résultats (?:sont|restent) |Le bilan (?:est|reste) |Les difficultés restent )/,"$1");
+  if(!/période précédente/.test(first))first=first.replace(/\.$/," pour "+periodName(p.period)+".");
+  if(p.annual&&p.period.current===3&&Math.abs(p.annual.delta)>=2){
+    first+=" "+(p.annual.delta>0?"Les résultats ont progressé depuis le début de l’année.":"Les résultats ont baissé depuis le début de l’année.");
+  }
+  if(!p.period.continues)return first+(plan.advice==="congratulate"?" Félicitations pour ces résultats !":"");
+  const advice=boundary<0?"":text.slice(boundary+2);
+  if(!advice)return first;
+  if(plan.advice==="congratulate")return first+" Félicitations pour ces résultats, il faudra poursuivre ainsi l'année prochaine.";
+  return first+" L'année prochaine, "+advice.charAt(0).toLowerCase()+advice.slice(1);
 }
 export {analyzeAppreciation,writeAppreciation,selectWritingPlan};
