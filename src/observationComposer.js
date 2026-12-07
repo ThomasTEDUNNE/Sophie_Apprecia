@@ -1,11 +1,11 @@
 // Composition locale des observations explicitement choisies par l'enseignant.
 // Pas d'appel réseau ; aucune observation déduite des seules notes.
 export const observations=[
-  ["Travail sérieux","Un travail sérieux est à souligner."],
+  ["Travail sérieux","Le sérieux dans le travail est à souligner."],
   ["Travail irrégulier","Le travail gagnerait à être plus régulier."],
-  ["Participation active","La participation active est appréciée."],
+  ["Participation active","La participation en classe est appréciée."],
   ["Autonomie","Une bonne autonomie est à souligner."],
-  ["Concentration à renforcer","Une meilleure concentration aiderait à progresser."],
+  ["Concentration à renforcer","Il faut être plus attentif en classe."],
   ["Bavardages","Il faut limiter les bavardages en classe."],
   ["Comportement à revoir","Le comportement en classe doit être amélioré."],
   ["Progrès observés","Les progrès constatés sont encourageants."],
@@ -83,7 +83,7 @@ function compactGeneratedBase(base){
     .replace(/Il est nécessaire de reprendre les notions étudiées pour progresser\./g,"Il faut reprendre les notions étudiées.")
     .replace(/ en progression par rapport à la période précédente/g," en progression")
     .replace(/ en baisse par rapport à la période précédente/g," en baisse")
-    .replace(/les absences aux évaluations invitent à nuancer ce bilan/g,"les absences aux évaluations nuancent le bilan")
+    .replace(/les absences aux évaluations ne permettent pas un bilan complet/g,"les absences aux évaluations nuancent le bilan")
     .replace(/Les absences aux évaluations nuancent le bilan\./g,"Les absences aux évaluations nuancent ce bilan.")
     .replace(/Les résultats dans les activités/g,"Les résultats en activités")
     .replace(/les résultats dans les activités/g,"les résultats en activités")
@@ -107,7 +107,57 @@ function compactGeneratedBase(base){
     .replace(/ en progression depuis la période précédente/g," en progression")
     .replace(/ en baisse depuis la période précédente/g," en baisse");
 }
+// Réécriture uniquement des modèles locaux connus, jamais du texte libre ou IA.
+function integrateLocal(base,tags){
+  const match=base.match(/^([^.!?]+)\. ([^.!?]+)[.!?]$/);
+  if(!match||!tags.length)return null;
+  let [,first,advice]=match;
+  const selected=new Set(tags),has=x=>selected.has(x);
+  const list=parts=>parts.length<2?(parts[0]||""):parts.slice(0,-1).join(", ")+" et "+parts[parts.length-1];
+  const positive=[];
+  if(has("Travail sérieux"))positive.push("le sérieux dans le travail");
+  if(has("Participation active"))positive.push("la participation en classe");
+  if(has("Autonomie"))positive.push("l'autonomie");
+  const needs=[];
+  if(has("Travail irrégulier"))needs.push("gagner en régularité");
+  if(has("Concentration à renforcer"))needs.push("être plus attentif en classe");
+  if(has("Bavardages"))needs.push("limiter les bavardages en classe");
+  if(has("Comportement à revoir"))needs.push("adopter une attitude plus adaptée en classe");
+  const praise=/^(?:Félicitations|Ces résultats méritent des félicitations)/i.test(advice);
+  const continuing=/^(?:Il convient de poursuivre|Il faut poursuivre|Il est souhaitable de poursuivre)/.test(advice);
+  const recover=/^Il faut (?:chercher à )?retrouver le niveau/.test(advice);
+  const resume=advice.match(/^(?:Une reprise (?:approfondie )?des |La reprise des )(notions étudiées et des activités réalisées|notions et des activités|notions étudiées|activités réalisées|activités)(?: permettra de progresser| aidera à progresser| est nécessaire pour progresser)$/);
+  const imperative=advice.match(/^(?:Pour progresser, il faut reprendre |Il faut reprendre |Il est nécessaire de reprendre )(les notions étudiées et les activités réalisées|les notions et les activités|les notions étudiées|les activités réalisées)(.*)$/);
+  const success=/^Il faut s'appuyer sur (?:ces|les) réussites pour progresser$/.test(advice);
+  if(!praise&&!continuing&&!recover&&!resume&&!imperative&&!success)return null;
+  if(positive.length)first+=" ; "+list(positive)+(positive.length===1?" est à souligner":" sont à souligner");
+  if(has("Progrès observés")&&!/progrès sont encourageants|en progression|progrès constatés/.test(first))first+=" ; les progrès constatés sont encourageants";
+  const explicitPraise=has("Félicitations");
+  if(needs.length){
+    if(praise||continuing){
+      if(praise||explicitPraise)first+=" ; ces résultats méritent des félicitations";
+      advice="Il faut maintenir ce niveau tout en "+list(needs.map(x=>x.replace(/^gagner/,"gagnant").replace(/^être/,"étant").replace(/^limiter/,"limitant").replace(/^adopter/,"adoptant")));
+    }else{
+      let action=advice;
+      if(resume){
+        const domain=resume[1].replace(" et des "," et les ");
+        action="reprendre "+(resume[0].includes("approfondie")?"en profondeur ":"")+"les "+domain;
+      }else if(imperative){
+        action="reprendre "+imperative[1]+imperative[2].replace(/ pour (?:progresser|améliorer les résultats)$/,"");
+      }else if(recover)action="retrouver le niveau précédent";
+      else if(success)action="s'appuyer sur ces réussites";
+      advice="Pour progresser, il faut "+list([action,...needs]);
+      if(explicitPraise)first+=" ; les félicitations sont méritées";
+    }
+  }else if(explicitPraise&&!praise){
+    first+=" ; les félicitations sont méritées";
+  }
+  const text=first+". "+advice+(praise&&!needs.length?"!":".");
+  return {base,text,spans:[],compacted:true};
+}
 export function composeObservationPlan(base,tags,allowBaseCompaction=false){
+  const integrated=allowBaseCompaction?integrateLocal(base,tags):null;
+  if(integrated&&integrated.text.length<=500)return integrated;
   const normal=buildObservationPlan(base,tags);
   // 300 est une cible rédactionnelle, 500 la limite individuelle.
   if(normal.text.length<=300)return normal;

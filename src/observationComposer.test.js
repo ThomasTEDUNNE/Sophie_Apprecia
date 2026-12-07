@@ -63,3 +63,17 @@ test("bavardages et comportement sont sélectionnés explicitement, regroupés e
  expect(composeObservations(base,["Bavardages"])).not.toContain("comportement");
  expect(composeObservations(base,["Comportement à revoir"])).not.toContain("bavardages");
 });
+
+test("les observations négatives modifient le conseil local plutôt que de contredire la conclusion",()=>{
+ const base=generateAppreciation(15,15,15,100,[]);
+ const plan=composeObservationPlan(base,["Bavardages"],true);
+ expect(plan.text).toBe("Les résultats sont bons dans l'ensemble. Il faut maintenir ce niveau tout en limitant les bavardages en classe.");
+ expect(restoreObservationBase(plan.text,plan)).toEqual({base,intact:true});
+ const mixed=composeObservationPlan(generateAppreciation(17,17,17,100,[]),["Travail sérieux","Bavardages"],true);
+ expect(mixed.text).toContain("le sérieux dans le travail est à souligner");
+ expect(mixed.text).toContain("tout en limitant les bavardages");
+ const low=composeObservationPlan(generateAppreciation(9,9,9,100,[]),["Bavardages","Comportement à revoir"],true);
+ expect(low.text).toContain("reprendre les notions étudiées et les activités réalisées");
+ expect(low.text).toContain("limiter les bavardages");
+ expect(low.text).toContain("adopter une attitude plus adaptée");
+});

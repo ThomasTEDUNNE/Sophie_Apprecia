@@ -23,7 +23,7 @@ test("comparaison exhaustive : déterminisme, confidentialité et limite Pronote
 test("les seuils et les conseils suivent les résultats, sans supposer la nature théorique des évaluations",()=>{
   expect(generateAppreciation(11,12,10,100,[8,11])).toContain("progrès sont encourageants");
   expect(generateAppreciation(12,12,12,100,[16,12])).toContain("en baisse");
-  expect(generateAppreciation(18,19,17,100,[])).toContain("félicitations");
+  expect(generateAppreciation(18,19,17,100,[])).toMatch(/félicitations/i);
   expect(generateAppreciation(17,16,19,100,[])).not.toMatch(/reprendre/i);
   expect(generateAppreciation(13,18,8,100,[])).toMatch(/reprise des notions étudiées|reprendre les notions étudiées/);
   expect(generateAppreciation(13,8,18,100,[])).toContain("reprendre les activités");
@@ -33,7 +33,7 @@ test("les seuils et les conseils suivent les résultats, sans supposer la nature
   expect(generateAppreciation(null,null,null,null,[])).toContain("Trop peu");
   expect(generateAppreciation(15,null,null,0,[15])).toContain("Aucune évaluation");
   expect(analyzeAppreciation(15,null,null,null,[8,null,15]).trend).toBeNull();
-  expect(generateAppreciation(18,null,18,100,[],{noted:1})).not.toContain("félicitations");
+  expect(generateAppreciation(18,null,18,100,[],{noted:1})).not.toMatch(/félicitations/i);
 });
 test("les calculs et les statuts historiques sont inchangés",()=>{
   const raw=[["Nom","T1","T2","DS 1","DS 2","Activité 1"],["FICTIF A","12","14","8/10","10","Abs"],["FICTIF B","","","0","N.Not","X"]];
@@ -45,7 +45,7 @@ test("les calculs et les statuts historiques sont inchangés",()=>{
 
 test("une moyenne officielle élevée ne masque pas un domaine renseigné en retrait",()=>{
   expect(generateAppreciation(18,null,8,100,[18])).toContain("des progrès restent possibles");
-  expect(generateAppreciation(18,null,8,100,[18])).not.toContain("félicitations");
+  expect(generateAppreciation(18,null,8,100,[18])).not.toMatch(/félicitations/i);
   expect(generateAppreciation(18,12,12,100,[18])).toContain("des progrès restent nécessaires dans l'ensemble");
   expect(generateAppreciation(8,18,null,100,[8])).toMatch(/résultats dans les activités/);
 });
@@ -92,5 +92,5 @@ test("les deux formulations de référence de l'enseignant",()=>{
 });
 
 test("les bons résultats en baisse appellent un retour au niveau précédent sans inventer de difficulté",()=>{
- expect(generateAppreciation(17,17,17,100,[19,17])).toContain("retrouver le niveau de la période précédente");
+ expect(generateAppreciation(17,17,17,100,[19,17])).toContain("retrouver le niveau précédent");
 });
