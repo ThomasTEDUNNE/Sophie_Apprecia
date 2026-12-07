@@ -69,7 +69,7 @@ test("les activités et les évaluations équilibrées ou contrastées restent v
  expect(generateAppreciation(15,15,15,100,[])).toContain("Les résultats sont bons dans l'ensemble");
  expect(generateAppreciation(13,18,8,100,[])).toMatch(/résultats dans les activités/);
  expect(generateAppreciation(13,18,8,100,[])).toContain("reprise des notions étudiées");
- expect(generateAppreciation(10,4,0,100,[])).toContain("des activités réalisées");
+ expect(generateAppreciation(10,4,0,100,[])).toContain("les activités réalisées");
 });
 
 test("phrases rédigées, sans deux-points ni conseil à l'infinitif isolé",()=>{
