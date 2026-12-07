@@ -92,7 +92,7 @@ export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems,onConfigur
       const value=response?.[key];
       return [key,typeof value==="string"&&value.trim()&&value.length<=LIMIT&&safePeriodVariant(value,item.period,item.original)
         ?{text:value,source:"ia"}
-        :{text:localVariant(item.original,key),source:"local"}];
+        :{text:localVariant(item.original,key,item.period),source:"local"}];
     }));
   }
   function applyVariant(item,tone,variant,extra={}){

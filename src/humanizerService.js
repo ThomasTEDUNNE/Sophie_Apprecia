@@ -6,7 +6,13 @@ export const TONES = ["direct", "neutre", "bienveillant"];
 export const LIMIT = 500;
 
 // Ce moteur de secours est déterministe : il ne s'agit pas d'une IA.
-export function localVariant(base, tone) {
+export function localVariant(base, tone, period) {
+  if(period?.final){
+    let finalText=base.trim();
+    if(tone==="direct")finalText=finalText.replace(/Il faudra reprendre/g,"Il sera nécessaire de reprendre").replace(/Il faudra poursuivre dans cette voie/g,"Il faudra maintenir cette dynamique");
+    if(tone==="bienveillant")finalText=finalText.replace(/marquée par une progression/g,"marquée par une progression encourageante").replace(/Il faudra poursuivre dans cette voie/g,"Cette dynamique mérite d’être poursuivie").replace(/Il faudra reprendre ([^.]+) l’année prochaine\./g,"Une reprise de $1 l’année prochaine sera utile.").replace(/Une reprise de les /g,"Une reprise des ");
+    return finalText.length<=LIMIT?finalText:base.trim();
+  }
   let text = base.trim()
     .replace(/([.!?])(?=\p{Lu})/gu,"$1 ")
     .replace(/sur cette durée/g, "sur cette période")

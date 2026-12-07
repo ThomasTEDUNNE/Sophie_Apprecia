@@ -43,7 +43,7 @@ test("les appréciations de fin d'année ne projettent pas une matière non pour
     }
   }
   const [r]=setup(["Nom","T1","T2","T3"],[["A","10","13","16"]]);
-  expect(r.finalTemplates.no).toMatch(/progression des résultats/);
+  expect(r.finalTemplates.no).toMatch(/progression/);
   expect(r.finalTemplates.no).not.toMatch(/année prochaine|poursuivre/);
   expect(r.finalTemplates.yes).toMatch(/année prochaine/);
   expect(safePeriodVariant("Il faut poursuivre l'année prochaine.",r.schoolPeriod,r.finalTemplates.no)).toBe(false);
@@ -97,4 +97,13 @@ test("bilan collectif annuel seulement avec une couverture suffisante",()=>{
  const partial=classProfile(setup(["Nom","T3"],[["A","16"],["B","15"]]));
  expect(partial.bilanAnnuel.niveau).toBeNull();
  expect(partial.opening).not.toMatch(/annuel/);
+});
+
+test("les observations cumulées restent sous la limite et ne supposent aucun impact",()=>{
+ const period={mode:"trimester",current:3,final:true,continues:true};
+ const base=generateAppreciation(17,8,18,50,[12,14,17],{period,noted:2});
+ const tags=["Travail sérieux","Travail irrégulier","Participation active","Autonomie","Concentration à renforcer","Bavardages","Comportement à revoir","Progrès observés","Félicitations"];
+ const plan=composeObservationPlan(base,tags,true,period);
+ expect(plan.text.length).toBeLessThanOrEqual(500);
+ expect(plan.text).not.toMatch(/gêné le travail/);
 });

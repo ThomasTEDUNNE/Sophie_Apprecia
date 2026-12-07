@@ -116,13 +116,13 @@ const closingAdvice={
  continue:"Il faudra poursuivre dans cette voie l’année prochaine."
 };
 function writeFinal(p){
-  if(p.incomplete)return p.absent?"Aucune évaluation réalisée parmi celles dont le statut est renseigné.":"Le manque de résultats ne permet pas d’établir un bilan complet.";
+  if(p.incomplete)return p.absent?"Aucune évaluation n’a été réalisée parmi celles dont le statut est renseigné.":"Le manque de résultats ne permet pas d’établir un bilan complet.";
   const plan=selectWritingPlan(p), level=recentLevel[p.level];
   let first;
   if(p.annual){
     const {values,mean,delta}=p.annual;
     const desc=annualLevel(mean), firstValue=values[0], mid=values[1];
-    const year=desc==="très bonne"?"Une très bonne année":desc==="bonne"?"Une bonne année":"Une année "+desc;
+    const year=desc==="très bonne"?"Une très bonne année":desc==="bonne"?"Une bonne année":desc==="excellente"?"Une excellente année":"Une année "+desc;
     const up=delta>=2,down=delta<=-2;
     const rebound=values.length===3&&mid-firstValue<=-2&&p.overall-mid>=2;
     const reversal=values.length===3&&mid-firstValue>=2&&p.overall-mid<=-2;

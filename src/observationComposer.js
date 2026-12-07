@@ -209,7 +209,7 @@ export function composeObservationPlan(base,tags,allowBaseCompaction=false,perio
     if(has("Travail irrégulier"))shortIssues.push(has("Travail sérieux")?"travail sérieux mais irrégulier":"travail irrégulier");
     if(has("Concentration à renforcer"))shortIssues.push("attention insuffisante");
     if(has("Bavardages"))shortIssues.push("bavardages");
-    if(has("Comportement à revoir"))shortIssues.push("comportement parfois inadapté");
+    if(has("Comportement à revoir"))shortIssues.push("attitude parfois inadaptée");
     const compact=[];
     if(shortQualities.length)compact.push(cap(list(shortQualities))+".");
     if(shortIssues.length)compact.push(cap(list(shortIssues))+".");
