@@ -15,6 +15,8 @@ test("la navigation se réduit sans supprimer les actions et mémorise uniquemen
     expect(query("Importation")).not.toBeNull();
     expect(query("Configuration")).not.toBeNull();
     expect(query("Appréciations")).not.toBeNull();
+    expect(query("Appréciation générale").disabled).toBe(true);
+    expect([...host.querySelectorAll(".nav-links button")].map(b=>b.getAttribute("aria-label"))).toEqual(["Importation","Configuration IA","Configuration","Appréciations","Appréciation générale"]);
     expect(localStorage.getItem("sophie.nav.collapsed")).toBe("1");
     await act(async()=>query("Développer le menu").click());
     expect(host.querySelector(".sophie-shell").classList.contains("nav-collapsed")).toBe(false);

@@ -30,8 +30,9 @@ const initial = rows => rows.map((r,i)=>({
   id:i, original:r["Appréciation"], text:r["Appréciation"], tone:"neutre",
   generated:false, copied:null, tags:[], edited:false, source:"original", error:"", variants:null
 }));
-export default function Humanizer({rows,ai=DEFAULT_AI,onModel}) {
+export default function Humanizer({rows,ai=DEFAULT_AI,onModel,onItems}) {
   const [items,setItems]=useState(()=>initial(rows));
+  useEffect(()=>{onItems?.(items);},[items,onItems]);
   const [filter,setFilter]=useState("all");
   const [external,setExternal]=useState("");
   const [mode,setMode]=useState("local");
