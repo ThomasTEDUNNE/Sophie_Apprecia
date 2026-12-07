@@ -53,3 +53,18 @@ test("une clé refusée n'active pas l'IA et propose une relance manuelle",async
     expect(autoConnect).toHaveBeenCalledTimes(1);
   }finally{await act(async()=>root.unmount());host.remove();jest.useRealTimers();delete global.IS_REACT_ACT_ENVIRONMENT;}
 });
+
+test("la présentation et la configuration sont séparées, le lien gratuit Gemini est mis en avant",async()=>{
+  global.IS_REACT_ACT_ENVIRONMENT=true;
+  const host=document.createElement("div");document.body.appendChild(host);const root=createRoot(host);
+  try{
+    await act(async()=>root.render(<AISettings config={DEFAULT_AI} setConfig={()=>{}}/>));
+    expect(host.querySelector(".ai-explanation .ai-comparison")).not.toBeNull();
+    expect(host.querySelector(".ai-configuration input[type=password]")).not.toBeNull();
+    const link=host.querySelector(".ai-get-key");
+    expect(link.getAttribute("href")).toBe("https://aistudio.google.com/apikey");
+    expect(link.textContent).toContain("Obtenir gratuitement une clé API");
+    expect(host.querySelector(".ai-key-cta").textContent).toContain("Compte Google requis");
+    expect(host.querySelector(".ai-advanced").open).toBe(false);
+  }finally{await act(async()=>root.unmount());host.remove();delete global.IS_REACT_ACT_ENVIRONMENT;}
+});

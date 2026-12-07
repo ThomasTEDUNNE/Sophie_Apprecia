@@ -467,3 +467,25 @@ html{scrollbar-gutter:stable}
 .ai-comparison .ai-yes,.ai-connection-ok{color:#246e5a;font-weight:650}
 .ai-comparison .ai-no{color:var(--muted)}
 .ai-comparison small{color:var(--muted);font-size:.77rem}
+
+/* V2.5.5 : deux panneaux lisibles et accès direct à la clé Gemini. */
+.ai-settings-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:start;gap:16px}
+.ai-settings-layout>.ai-settings{min-width:0;max-width:none;padding:20px}
+.ai-settings-layout h2{font-size:1.28rem;margin-bottom:10px}
+.ai-settings-layout .ai-intro{margin:10px 0}
+.ai-settings-layout .ai-example{padding:10px;margin:12px 0}
+.ai-settings-layout .ai-example-text{min-height:64px;padding:10px}
+.ai-settings-layout .ai-comparison{margin:12px 0 0;padding:8px}
+.ai-settings-layout .ai-comparison table{min-width:280px;font-size:.78rem}
+.ai-settings-layout .ai-comparison th,.ai-settings-layout .ai-comparison td{padding:7px!important}
+.ai-key-cta{display:flex;flex-direction:column;align-items:stretch;gap:7px;margin:16px 0}
+.ai-settings a.ai-get-key{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--accent);border:1px solid var(--accent);color:white;text-decoration:none;font-size:1rem;font-weight:700;text-align:center;padding:14px 12px;border-radius:12px;box-shadow:0 6px 16px #246e5a24}
+.ai-settings a.ai-get-key:hover{background:#185746}
+.ai-get-key svg{flex-shrink:0}
+.ai-key-cta>small{text-align:center;color:var(--muted);font-size:.77rem}
+.ai-settings-layout .ai-fields{margin:12px 0;gap:10px}
+.ai-settings-layout .ai-buttons:empty{display:none}
+.ai-short-privacy{font-size:.76rem!important}
+.ai-advanced label{display:block;margin:10px 0}
+.ai-advanced button{font-size:.8rem}
+@media(max-width:1100px){.ai-settings-layout{grid-template-columns:minmax(0,1fr)}}
