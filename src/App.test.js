@@ -12,7 +12,7 @@ test("la navigation se réduit sans supprimer les actions et mémorise uniquemen
     await act(async()=>root.render(<App/>));
     const query=label=>host.querySelector('[aria-label="'+label+'"]');
     expect(query("Réduire le menu")).not.toBeNull();
-    expect(host.querySelector(".brand-subtitle").textContent).toBe("V3.0.9");
+    expect(host.querySelector(".brand-subtitle").textContent).toBe("V3.1.0");
     expect(host.querySelector(".sophie-top .privacy-chip")).toBeNull();
     await act(async()=>query("Réduire le menu").click());
     expect(host.querySelector(".sophie-shell").classList.contains("nav-collapsed")).toBe(true);
@@ -127,21 +127,62 @@ test("collage direct des compétences ouvre une configuration propre et permet d
 });
 
 
-test("choix avant collage puis correction de l’échelle sans réimporter",async()=>{
+test("détection puis correction de l’échelle sans réimporter",async()=>{
   global.IS_REACT_ACT_ENVIRONMENT=true;
   const scroll=jest.spyOn(window,"scrollTo").mockImplementation(()=>{});
   const host=document.createElement("div");document.body.appendChild(host);const root=createRoot(host);
   const select=(label,value)=>{const el=host.querySelector('select[aria-label="'+label+'"]');el.value=value;el.dispatchEvent(new Event("change",{bubbles:true}));};
   try{
     await act(async()=>root.render(<App/>));
-    await act(async()=>select("Échelle des compétences avant import","4"));
+    expect(host.querySelectorAll(".import-choice-card")).toHaveLength(2);
+    expect(host.querySelector('select[aria-label="Échelle des compétences avant import"]')).toBeNull();
     const event=new Event("paste",{bubbles:true,cancelable:true});
     Object.defineProperty(event,"clipboardData",{value:{getData:type=>type==="text/plain"?"Nom\tD1\tD2\nFICTIF\tB\tD":""}});
     await act(async()=>host.querySelector('textarea[placeholder*="presse-papier"]').dispatchEvent(event));
+    expect(host.querySelector('select[aria-label="Échelle des compétences importées"]').value).toBe("5");
+    await act(async()=>select("Échelle des compétences importées","4"));
     expect(host.querySelector(".generate-glass button").disabled).toBe(true);
     expect(host.querySelector('[role="alert"]').textContent).toContain("B, D");
     await act(async()=>select("Échelle des compétences importées","6"));
     expect(host.querySelector(".generate-glass button").disabled).toBe(false);
+    await act(async()=>host.querySelector(".generate-glass button").click());
+    expect(host.querySelectorAll(".humanizer .student-card")).toHaveLength(1);
+  }finally{await act(async()=>root.unmount());host.remove();scroll.mockRestore();delete global.IS_REACT_ACT_ENVIRONMENT;}
+});
+
+
+test("échelle personnalisée : symboles inconnus visibles et confirmation de l’ordre",async()=>{
+  global.IS_REACT_ACT_ENVIRONMENT=true;
+  const scroll=jest.spyOn(window,"scrollTo").mockImplementation(()=>{});
+  const host=document.createElement("div");document.body.appendChild(host);const root=createRoot(host);
+  try{
+    await act(async()=>root.render(<App/>));
+    const event=new Event("paste",{bubbles:true,cancelable:true});
+    Object.defineProperty(event,"clipboardData",{value:{getData:type=>type==="text/plain"?"Nom\tD1\nFICTIF\tTBM":""}});
+    await act(async()=>host.querySelector('textarea[placeholder*="presse-papier"]').dispatchEvent(event));
+    expect(host.querySelector('[role="alert"]').textContent).toContain("TBM");
+    const select=host.querySelector('select[aria-label="Échelle des compétences importées"]');
+    await act(async()=>{select.value="custom";select.dispatchEvent(new Event("change",{bubbles:true}));});
+    expect(host.querySelectorAll(".scale-symbol input")).toHaveLength(5);
+    expect(host.querySelector(".generate-glass button").disabled).toBe(true);
+    await act(async()=>host.querySelector(".scale-confirm input").click());
+    expect(host.querySelector(".generate-glass button").disabled).toBe(false);
+  }finally{await act(async()=>root.unmount());host.remove();scroll.mockRestore();delete global.IS_REACT_ACT_ENVIRONMENT;}
+});
+
+
+test("collage direct des notes depuis la zone commune sans réglage de compétences",async()=>{
+  global.IS_REACT_ACT_ENVIRONMENT=true;
+  const scroll=jest.spyOn(window,"scrollTo").mockImplementation(()=>{});
+  const host=document.createElement("div");document.body.appendChild(host);const root=createRoot(host);
+  try{
+    await act(async()=>root.render(<App/>));
+    const event=new Event("paste",{bubbles:true,cancelable:true});
+    Object.defineProperty(event,"clipboardData",{value:{getData:type=>type==="text/plain"?"Nom;Évaluation\nFICTIF;13,5":""}});
+    await act(async()=>host.querySelector('textarea[placeholder*="presse-papier"]').dispatchEvent(event));
+    expect(host.querySelector(".config-title")).not.toBeNull();
+    expect(host.querySelector(".competency-scale-panel")).toBeNull();
+    expect(host.querySelector('select[aria-label="Type de résultats importés"]').value).toBe("notes");
     await act(async()=>host.querySelector(".generate-glass button").click());
     expect(host.querySelectorAll(".humanizer .student-card")).toHaveLength(1);
   }finally{await act(async()=>root.unmount());host.remove();scroll.mockRestore();delete global.IS_REACT_ACT_ENVIRONMENT;}

@@ -26,31 +26,56 @@ export function parseDelimited(input) {
   return rows.filter(r=>r.some(c=>c!==""));
 }
 // Une seule échelle interne pour le moteur rédactionnel : 0 à 20.
-export const COMPETENCY_SCALES={4:["E","C","A","A+"],6:["E","D","C","B","A","A+"]};
+export const COMPETENCY_SCALES={4:["E","C","A","A+"],5:["E","D","C","B","A"],6:["E","D","C","B","A","A+"]};
 const levelKey=value=>String(value??"").trim().toUpperCase().replace(/\s+/g,"");
+const nonEvaluated=value=>/^(?:|ABS(?:ENT|ENTE)?\.?|X|N\.?NOT(?:É|E)?\.?|NE|N\.E\.?|DISP\.?|—|-)$/i.test(levelKey(value));
+export const scaleSymbols=levels=>Array.isArray(levels)?levels:(COMPETENCY_SCALES[levels]||COMPETENCY_SCALES[4]);
+export function scaleError(levels){
+  const keys=scaleSymbols(levels).map(levelKey);
+  if(keys.length<2||keys.length>12)return "Choisissez entre 2 et 12 niveaux.";
+  if(keys.some(nonEvaluated))return "Chaque niveau doit avoir un symbole non vide, distinct des statuts d’absence ou de non-évaluation.";
+  if(new Set(keys).size!==keys.length)return "Les symboles de l’échelle doivent être distincts.";
+  return "";
+}
 export function competencyLevel(value,levels=4){
-  const index=(COMPETENCY_SCALES[levels]||COMPETENCY_SCALES[4]).indexOf(levelKey(value));
+  if(nonEvaluated(value))return null;
+  const index=scaleSymbols(levels).map(levelKey).indexOf(levelKey(value));
   return index<0?null:index+1;
 }
+export function observedLevels(raw,config,first){
+  const observed=new Set();
+  for(const row of raw.slice(first)){
+    if(!String(row[config.findIndex(c=>c.role==="name")]??"").trim())continue;
+    config.forEach((c,i)=>{
+      if(!c.competency||!["eval","activity","t1","t2","t3"].includes(c.role))return;
+      const key=levelKey(row[i]);
+      if(!nonEvaluated(key))observed.add(key);
+    });
+  }
+  return [...observed].sort();
+}
 export function competencyScale(data,first,selection="auto"){
-  if(selection==="4"||selection==="6"||selection===4||selection===6)return Number(selection);
-  return data.slice(first).some(row=>row.slice(1).some(v=>["B","D"].includes(levelKey(v))))?6:4;
+  if(Array.isArray(selection))return selection;
+  if([4,5,6].includes(Number(selection)))return Number(selection);
+  const observed=observedLevels(data,inferConfig(data[0]||[],"competencies"),first);
+  if(observed.some(v=>["B","D"].includes(v)))return observed.includes("A+")?6:5;
+  return 4;
 }
 export function incompatibleLevels(raw,config,first){
   const invalid=new Set();
   for(const row of raw.slice(first)){
-    if(!String(row[0]??"").trim())continue;
+    if(!String(row[config.findIndex(c=>c.role==="name")]??"").trim())continue;
     config.forEach((c,i)=>{
       if(!c.competency||!["eval","activity","t1","t2","t3"].includes(c.role))return;
       const key=levelKey(row[i]);
-      if(competencyLevel(key,6)!==null&&competencyLevel(key,c.competencyLevels||4)===null)invalid.add(key);
+      if(!nonEvaluated(key)&&competencyLevel(key,c.competencyLevels||4)===null)invalid.add(key);
     });
   }
   return [...invalid].sort();
 }
 const domainOf=value=>String(value??"").trim().match(/^(D[1-5](?:[.,]\d+)?)(?=\s|[-–—:]|$)/i)?.[1]?.toUpperCase().replace(",",".")??null;
 const positionHeader=value=>/^(?:pos\.?|positionnement(?: global)?)$/i.test(String(value??"").trim());
-export function prepareImport(input){
+export function prepareImport(input,preferredMode="auto"){
   const data=parseDelimited(input);
   if(!data.length)return {data,first:1,mode:"notes"};
   const width=data.reduce((max,row)=>Math.max(max,row.length),0);
@@ -59,14 +84,15 @@ export function prepareImport(input){
   while(first<data.length-1&&(!String(data[first]?.[0]??"").trim()||/^\d+\s+élèves?$/i.test(String(data[first]?.[0]??"").trim())))first++;
   const header=data[0],studentRows=data.slice(first);
   const domainHeader=header.some(h=>domainOf(h));
-  const hasLevels=studentRows.some(row=>row.slice(1).some(v=>competencyLevel(v,6)!==null));
-  const mode=domainHeader&&(hasLevels||header.some(positionHeader))?"competencies":"notes";
+  const explicitCompetencies=header.some(h=>/comp[ée]tences?|ma[îi]trise/i.test(h));
+  const hasLevels=studentRows.some(row=>header.some((h,i)=>domainOf(h)&&!nonEvaluated(row[i])&&normalizeNumber(row[i])===null));
+  const mode=preferredMode==="competencies"||preferredMode==="notes"?preferredMode:(domainHeader&&(hasLevels||header.some(positionHeader))||explicitCompetencies&&studentRows.some(row=>row.slice(1).some(v=>!nonEvaluated(v)&&normalizeNumber(v)===null)))?"competencies":"notes";
   if(mode==="competencies"){
     let previous="";
     for(let i=1;i<width;i++){
       if(domainOf(header[i]))previous=header[i];
       else if(header[i])previous="";
-      else if(previous&&(data.slice(1,first).some(r=>r[i])||studentRows.some(r=>competencyLevel(r[i],6)!==null)))header[i]=previous;
+      else if(previous&&(data.slice(1,first).some(r=>r[i])||studentRows.some(r=>!nonEvaluated(r[i]))))header[i]=previous;
     }
   }
   return {data,first,mode};
@@ -110,7 +136,7 @@ export function weightedAverage(values){
   return weight?valid.reduce((sum,x)=>sum+x.value*x.weight,0)/weight:null;
 }
 export function inferConfig(headers,mode="notes",levels=4){
-  levels=Number(levels)===6?6:4;
+  const symbols=scaleSymbols(levels);
   return headers.map((header,i)=>{
     const h=header.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
     let role="ignore";
@@ -122,9 +148,9 @@ export function inferConfig(headers,mode="notes",levels=4){
     else if(/\b(activite|activites|tp)\b/.test(h))role="activity";
     else if(/\b(evaluation|evaluations|devoir|ds)\b/.test(h))role="eval";
     const domain=mode==="competencies"?domainOf(header):null;
-    const competency=mode==="competencies"&&(Boolean(domain)||positionHeader(header)||/^t[123]$/.test(role));
-    if(domain)role="eval";
-    return {role,scale:competency?levels:20,weight:1,...(competency?{competency:true,competencyLevels:levels}:{}),...(domain?{domain}:{})};
+    const competency=mode==="competencies"&&i>0&&role!=="name"&&role!=="firstname"&&(Boolean(domain)||Boolean(header)||positionHeader(header));
+    if(competency&&!positionHeader(header)&&!/^t[123]$/.test(role)&&role!=="activity")role="eval";
+    return {role,scale:competency?symbols.length:20,weight:1,...(competency?{competency:true,competencyLevels:levels}:{}),...(domain?{domain}:{})};
   }).map((c,i,all)=>i===0&&!all.some(x=>x.role==="name")?{...c,role:"name"}:c);
 }
 
@@ -153,14 +179,15 @@ export function detectColumnSettings(raw,index,firstDataIndex=1) {
 }
 export function applyColumnDetection(config, raw, index, firstDataIndex) {
   const d=detectColumnSettings(raw,index,firstDataIndex);
-  return {...config,scale:config.competency?(config.competencyLevels||4):config.manualScale?config.scale:d.scale,weight:config.manualWeight?config.weight:d.weight,detectedScale:d.detectedScale,detectedWeight:d.detectedWeight};
+  return {...config,scale:config.competency?scaleSymbols(config.competencyLevels||4).length:config.manualScale?config.scale:d.scale,weight:config.manualWeight?config.weight:d.weight,detectedScale:d.detectedScale,detectedWeight:d.detectedWeight};
 }
 
 export function buildRows(rawRows, config, firstDataIndex=1) {
   const nameIndex=config.findIndex(c=>c.role==="name"), firstIndex=config.findIndex(c=>c.role==="firstname");
   if(nameIndex<0)throw Error("Sélectionnez une colonne Nom.");
+  for(const c of config)if(c.competency&&["eval","activity","t1","t2","t3"].includes(c.role)&&scaleError(c.competencyLevels||4))throw Error(scaleError(c.competencyLevels||4));
   const invalid=incompatibleLevels(rawRows,config,firstDataIndex);
-  if(invalid.length)throw Error("Niveaux incompatibles avec l’échelle choisie : "+invalid.join(", ")+". Choisissez une échelle à 6 niveaux.");
+  if(invalid.length)throw Error("Niveaux incompatibles avec l’échelle choisie : "+invalid.join(", ")+". Modifiez l’échelle de compétences.");
   const output=[];
   for(const row of rawRows.slice(firstDataIndex)){
     const name=String(row[nameIndex]??"").trim();
@@ -170,7 +197,7 @@ export function buildRows(rawRows, config, firstDataIndex=1) {
     let abs=0,noted=0;
     config.forEach((c,i)=>{
       const level=c.competency?competencyLevel(row[i],c.competencyLevels||4):null;
-      const value=score(level===null?row[i]:level,c.scale),weight=Number(c.weight);
+      const value=c.competency?(level===null?null:score(level,scaleSymbols(c.competencyLevels||4).length)):score(row[i],c.scale),weight=Number(c.weight);
       if(/^t[123]$/.test(c.role))periods[Number(c.role[1])-1]=value;
       else if(c.role==="eval"||c.role==="activity"){
         const target=c.role==="eval"?evaluations:activities;
