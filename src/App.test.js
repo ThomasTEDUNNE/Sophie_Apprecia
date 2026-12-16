@@ -12,7 +12,7 @@ test("la navigation se réduit sans supprimer les actions et mémorise uniquemen
     await act(async()=>root.render(<App/>));
     const query=label=>host.querySelector('[aria-label="'+label+'"]');
     expect(query("Réduire le menu")).not.toBeNull();
-    expect(host.querySelector(".brand-subtitle").textContent).toBe("V3.0.7");
+    expect(host.querySelector(".brand-subtitle").textContent).toBe("V3.0.8");
     expect(host.querySelector(".sophie-top .privacy-chip")).toBeNull();
     await act(async()=>query("Réduire le menu").click());
     expect(host.querySelector(".sophie-shell").classList.contains("nav-collapsed")).toBe(true);
@@ -105,4 +105,23 @@ test("Gemini validé avant la génération de classe reste actif lors des allers
     expect(batch()).toBeUndefined();
     expect(host.querySelector(".ai-active-label")).toBeNull();
   }finally{await act(async()=>root.unmount());host.remove();confirm.mockRestore();scroll.mockRestore();jest.useRealTimers();delete global.IS_REACT_ACT_ENVIRONMENT;}
+});
+
+test("collage direct des compétences ouvre une configuration propre et permet de générer",async()=>{
+  global.IS_REACT_ACT_ENVIRONMENT=true;
+  const scroll=jest.spyOn(window,"scrollTo").mockImplementation(()=>{});
+  const host=document.createElement("div");document.body.appendChild(host);const root=createRoot(host);
+  try{
+    await act(async()=>root.render(<App/>));
+    const text=['22 élèves\tPos.\tD1.3 - Langages\tD2 - Méthodes\t\tD4 - Systèmes\t\tD5 - Monde','\t\t12/10/2026\t22/09/2026\t23/11/2026\t12/11/2026\t23/11/2026\t15/09/2026','\t\tConception\tParcours\tTravail\tStructure\tStructure\tUsages','FICTIF A\t3\tA\tC\tA\tA\tC\tA','FICTIF B\t\tAbs\tAbs\tAbs\tAbs\tAbs\tAbs'].join('\n');
+    const event=new Event("paste",{bubbles:true,cancelable:true});
+    Object.defineProperty(event,"clipboardData",{value:{getData:type=>type==="text/plain"?text:""}});
+    await act(async()=>host.querySelector('textarea[placeholder*="presse-papier"]').dispatchEvent(event));
+    expect(host.querySelector(".config-title").textContent).toContain("2 élèves · 6 évaluations · 4 domaines");
+    expect(host.querySelectorAll(".raw-preview tbody tr")).toHaveLength(2);
+    expect(host.querySelector('select[aria-label="Type colonne 2"]').value).toBe("ignore");
+    expect(host.querySelector('select[aria-label="Type colonne 5"]').value).toBe("eval");
+    await act(async()=>host.querySelector(".generate-glass button").click());
+    expect(host.querySelectorAll(".humanizer .student-card")).toHaveLength(2);
+  }finally{await act(async()=>root.unmount());host.remove();scroll.mockRestore();delete global.IS_REACT_ACT_ENVIRONMENT;}
 });

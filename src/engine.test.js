@@ -1,4 +1,4 @@
-import { parseDelimited, score, weightedAverage, inferConfig, buildRows, generateAppreciation, detectColumnSettings, applyColumnDetection } from "./engine";
+import { prepareImport, competencyLevel, parseDelimited, score, weightedAverage, inferConfig, buildRows, generateAppreciation, detectColumnSettings, applyColumnDetection } from "./engine";
 import { localVariant, humanizeGeneratedTemplate, TONES } from "./humanizerService";
 
 test("CSV français, guillemets, prénom distinct, zéro et données manquantes",()=>{
@@ -61,4 +61,33 @@ test("dates et nombres isolés ne deviennent pas des coefficients ni des barème
   expect(detectColumnSettings([["Nom","Devoir /20"],["","12/11"],["FICTIF","8"]],1,2)).toMatchObject({scale:20,weight:1});
   expect(detectColumnSettings([["Nom","Devoir"],["","0,5-/40"],["FICTIF","8"]],1,2)).toMatchObject({scale:40,weight:.5});
   expect(detectColumnSettings([["Nom","Devoir"],["","coef 2 /20"],["FICTIF","8"]],1,2)).toMatchObject({scale:20,weight:2});
+});
+
+test("Pronote compétences : en-têtes fusionnés, six évaluations, absences et domaines",()=>{
+  const header=['22 élèves','Pos.','D1.3 - Langages','D2 - Méthodes','','D4 - Systèmes','','D5 - Monde'];
+  const date=['','','12/10/2026','22/09/2026','23/11/2026','12/11/2026','23/11/2026','15/09/2026'];
+  const desc=['','','Conception','Parcours','Travail demandé','Structure','Structure','Usages'];
+  const pupils=[['FICTIF A','3','A','C','A','A','C','A'],['FICTIF B','','Abs','Abs','Abs','Abs','Abs','Abs'],['FICTIF C','2','C','E','C','E','Abs','C']];
+  for(const delim of ['\t',';','    ']){
+    const input=[header,date,desc,...pupils].map(r=>r.map(v=>v&&'"'+v+'"').join(delim)).join('\n');
+    const {data,first,mode}=prepareImport(input);
+    expect(mode).toBe("competencies");expect(first).toBe(3);
+    const config=inferConfig(data[0],mode).map((c,i)=>applyColumnDetection(c,data,i,first));
+    expect(config.map(c=>c.domain||c.role)).toEqual(["name","ignore","D1.3","D2","D2","D4","D4","D5"]);
+    expect(config[2].scale).toBe(4);
+    const result=buildRows(data,config,first);
+    expect(result).toHaveLength(3);
+    expect(result[0].Moyenne).toBe("13,75");
+    expect(result[1].Moyenne).toBe("—");
+    expect(result[1]["% Présence"]).toBe("0 %");
+    expect(result[2].Moyenne).toBe("8,13");
+    expect(result[2]["% Présence"]).toBe("83 %");
+  }
+  expect(competencyLevel("A+")).toBe(4);
+  expect(competencyLevel("Abs")).toBeNull();
+});
+test("import notes inchangé : ligne effectif, métadonnées et décimales",()=>{
+  const {data,first,mode}=prepareImport("Nom;T1;DS\n22 élèves;;2-/20\n;;\nFICTIF;13,5;12");
+  expect(mode).toBe("notes");expect(first).toBe(2);
+  expect(buildRows(data,inferConfig(data[0],mode),first)[0].Moyenne).toBe("13,50");
 });
