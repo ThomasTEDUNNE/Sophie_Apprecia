@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { prepareImport, clipboardCompetencies, inferConfig, buildRows, applyColumnDetection } from "./engine";
+import { prepareImport, clipboardCompetencies, competencyScale, inferConfig, buildRows, applyColumnDetection } from "./engine";
 import ColumnConfiguration, { numericRoles } from "./ColumnConfiguration";
 import Humanizer from "./Humanizer";
 import AISettings from "./AISettings";
@@ -31,6 +31,7 @@ export default function App(){
   const [paste,setPaste]=useState(""),[rows,setRows]=useState([]),[revision,setRevision]=useState(0),[error,setError]=useState("");
   const [appreciations,setAppreciations]=useState([]);
   const [inputMode,setInputMode]=useState("notes");
+  const [scaleChoice,setScaleChoice]=useState("auto"),[activeLevels,setActiveLevels]=useState(4);
   const [filename,setFilename]=useState(""),[dirty,setDirty]=useState(false);
   const go=t=>{setTab(t);window.scrollTo({top:0,behavior:"auto"});};
   function importText(text,label){
@@ -38,8 +39,9 @@ export default function App(){
       const {data,first,mode}=prepareImport(text);
       if(data.length<2)throw Error("Le tableau doit contenir au moins une ligne d’en-tête et une ligne de données.");
       if(rows.length&&!window.confirm("Remplacer la classe en cours ? Les appréciations et le suivi des copies seront effacés."))return;
-      const initialConfig=inferConfig(data[0],mode).map((c,i)=>i===0?{...c,role:"name"}:c.role==="name"?{...c,role:"ignore"}:c);
-      setInputMode(mode);setRaw(data);setConfig(initialConfig.map((c,i)=>applyColumnDetection(c,data,i,first)));setStartLine(first);setRows([]);setAppreciations([]);setRevision(x=>x+1);setFilename(label);setError("");setDirty(false);setPaste("");go("config");
+      const levels=competencyScale(data,first,scaleChoice);
+      const initialConfig=inferConfig(data[0],mode,levels).map((c,i)=>i===0?{...c,role:"name"}:c.role==="name"?{...c,role:"ignore"}:c);
+      setInputMode(mode);setActiveLevels(levels);setRaw(data);setConfig(initialConfig.map((c,i)=>applyColumnDetection(c,data,i,first)));setStartLine(first);setRows([]);setAppreciations([]);setRevision(x=>x+1);setFilename(label);setError("");setDirty(false);setPaste("");go("config");
     }catch(e){setError(e.message);}
   }
   function handlePaste(e){
@@ -56,6 +58,9 @@ export default function App(){
     try{const buffer=await file.arrayBuffer();let value=new TextDecoder("utf-8").decode(buffer);if(value.includes("\uFFFD"))value=new TextDecoder("windows-1252").decode(buffer);importText(value,file.name);}
     catch{setError("Impossible de lire ce fichier.");}
   }
+  function changeLevels(levels){
+    setActiveLevels(levels);setConfig(old=>old.map(c=>c.competency?{...c,competencyLevels:levels,scale:levels,manualScale:false}:c));setDirty(true);setError("");
+  }
   function generate(){
     try{
       if(config.some(c=>numericRoles.has(c.role)&&(!Number.isFinite(Number(c.scale))||Number(c.scale)<=0||!Number.isFinite(Number(c.weight))||Number(c.weight)<=0)))throw Error("Chaque barème et coefficient doit être strictement positif.");
@@ -70,7 +75,7 @@ export default function App(){
   }
   return <div className={"sophie-shell"+(tab==="config"?" config-shell":"")+(collapsed?" nav-collapsed":"")}>
     <div className="sophie-brand-panel glass-panel">
-      <div className="nav-brand"><div className="brand"><img className="brand-logo" src={process.env.PUBLIC_URL+"/sophie-logo.svg"} alt="SOPHIE"/></div><div className="brand-subtitle">V3.0.8</div></div>
+      <div className="nav-brand"><div className="brand"><img className="brand-logo" src={process.env.PUBLIC_URL+"/sophie-logo.svg"} alt="SOPHIE"/></div><div className="brand-subtitle">V3.0.9</div></div>
       <button className="nav-toggle nav-edge-toggle" type="button" aria-label={collapsed?"Développer le menu":"Réduire le menu"} aria-expanded={!collapsed} title={collapsed?"Développer le menu":"Réduire le menu"} onClick={toggleNav}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={collapsed?"m9 6 6 6-6 6":"m15 6-6 6 6 6"}/></svg></button>
     </div>
     <header className="sophie-top"><div><h1>Assistant d’appréciations</h1><p>Système Optimisé Pour Harmoniser les Interactions Éducatives</p></div></header>
@@ -83,12 +88,13 @@ export default function App(){
       {error&&<p role="alert" className="over-limit">{error}</p>}
       {dirty&&rows.length>0&&<p role="status">La configuration a changé. Regénérez les appréciations pour appliquer les nouveaux paramètres.</p>}
       {tab==="import"&&<section className="glass-panel"><h2>Importer une classe</h2><p>Importez un fichier CSV ou collez directement les notes ou compétences récupérées depuis Pronote. Le fichier est lu dans votre navigateur.</p>
+        <div className="import-actions"><label>Échelle des compétences <select aria-label="Échelle des compétences avant import" value={scaleChoice} onChange={e=>setScaleChoice(e.target.value)}><option value="auto">Auto (4 niveaux par défaut)</option><option value="4">4 niveaux — E, C, A, A+</option><option value="6">6 niveaux — E, D, C, B, A, A+</option></select></label><small>Sans effet sur les imports de notes. Choisissez 6 si votre établissement l’utilise, même sans B ni D dans le tableau.</small></div>
         <div className="import-actions"><label>Fichier CSV / TSV <input type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" onChange={handleFile}/></label></div>
         <label>Coller le tableau Pronote<textarea rows={7} onPaste={handlePaste} value={paste} onChange={e=>setPaste(e.target.value)} placeholder="Collez ici les données du presse-papier…"/></label>
         <div className="import-actions"><button className="primary" disabled={!paste.trim()} onClick={()=>importText(paste,"Presse-papier Pronote")}>Importer le tableau</button>{raw.length>0&&<button onClick={()=>go("config")}>Reprendre la classe en cours</button>}</div>
         <details><summary>Guide d’utilisation</summary><ol><li>Dans Pronote, ouvrez Notes, sélectionnez la classe et récupérez les notes dans le presse-papier.</li><li>Collez directement le tableau ici ou importez un fichier CSV.</li><li>Identifiez les colonnes Nom, Prénom, périodes, Évaluation et Activité. Ajustez les barèmes, coefficients et première ligne.</li><li>Générez les appréciations pour ouvrir directement l’atelier de rédaction.</li><li>Relisez, précisez et copiez chaque appréciation dans Pronote.</li></ol><p>Le collage d’un tableau de compétences ouvre automatiquement sa configuration.</p><p><a href="https://etreprof.fr/ressources/4327/rediger-des-appreciations-efficaces-et-constructives-en-secondaire-mode-d-emploi" target="_blank" rel="noreferrer">Conseils de rédaction pédagogique</a></p></details>
       </section>}
-      {tab==="config"&&raw.length>0&&<ColumnConfiguration key={filename+revision} raw={raw} config={config} setConfig={setConfig} startLine={startLine} setStartLine={setStartLine} onDirty={()=>setDirty(true)} filename={filename} onGenerate={generate} inputMode={inputMode}/>}
+      {tab==="config"&&raw.length>0&&<ColumnConfiguration key={filename+revision} raw={raw} config={config} setConfig={setConfig} startLine={startLine} setStartLine={setStartLine} onDirty={()=>setDirty(true)} filename={filename} onGenerate={generate} inputMode={inputMode} activeLevels={activeLevels} onChangeLevels={changeLevels}/>}
       <div hidden={tab!=="ai"}><AISettings config={ai} setConfig={setAI} onContinue={()=>go(rows.length?"humanizer":raw.length?"config":"import")} continueLabel={rows.length?"Accéder aux appréciations":raw.length?"Configurer la classe":"Importer une classe"}/></div>
       {rows.length>0&&<div hidden={tab!=="humanizer"}><Humanizer key={revision} rows={rows} ai={ai} onItems={setAppreciations} onConfigure={()=>go("ai")} onModel={(model,used)=>setAI(old=>old.provider===used.provider&&old.key===used.key?{...old,model}:old)}/></div>}
       {rows.length>0&&<div className="class-appreciation-workspace" hidden={tab!=="general"}><ClassAppreciation key={revision} items={appreciations} rows={rows} ai={ai} onConfigure={()=>go("ai")}/></div>}
