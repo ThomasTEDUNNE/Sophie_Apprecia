@@ -169,3 +169,21 @@ test("échelle personnalisée : symboles inconnus visibles et confirmation de l�
     expect(host.querySelector(".generate-glass button").disabled).toBe(false);
   }finally{await act(async()=>root.unmount());host.remove();scroll.mockRestore();delete global.IS_REACT_ACT_ENVIRONMENT;}
 });
+
+
+test("collage direct des notes depuis la zone commune sans réglage de compétences",async()=>{
+  global.IS_REACT_ACT_ENVIRONMENT=true;
+  const scroll=jest.spyOn(window,"scrollTo").mockImplementation(()=>{});
+  const host=document.createElement("div");document.body.appendChild(host);const root=createRoot(host);
+  try{
+    await act(async()=>root.render(<App/>));
+    const event=new Event("paste",{bubbles:true,cancelable:true});
+    Object.defineProperty(event,"clipboardData",{value:{getData:type=>type==="text/plain"?"Nom;Évaluation\nFICTIF;13,5":""}});
+    await act(async()=>host.querySelector('textarea[placeholder*="presse-papier"]').dispatchEvent(event));
+    expect(host.querySelector(".config-title")).not.toBeNull();
+    expect(host.querySelector(".competency-scale-panel")).toBeNull();
+    expect(host.querySelector('select[aria-label="Type de résultats importés"]').value).toBe("notes");
+    await act(async()=>host.querySelector(".generate-glass button").click());
+    expect(host.querySelectorAll(".humanizer .student-card")).toHaveLength(1);
+  }finally{await act(async()=>root.unmount());host.remove();scroll.mockRestore();delete global.IS_REACT_ACT_ENVIRONMENT;}
+});
