@@ -48,8 +48,12 @@ export default function App(){
     const text=e.clipboardData?.getData("text/plain")||"";
     const html=e.clipboardData?.getData("text/html")||"";
     let candidate="";
-    try{if(prepareImport(text).mode==="competencies")candidate=text;}catch{}
-    if(!candidate)candidate=clipboardCompetencies(html);
+    try{
+      const prepared=prepareImport(text);
+      if(prepared.mode==="competencies"&&prepared.data.length>prepared.first)candidate=text;
+      if(!candidate)candidate=clipboardCompetencies(html);
+      if(!candidate&&prepared.data.length>prepared.first&&prepared.data[0]?.length>1&&inferConfig(prepared.data[0]).some(c=>numericRoles.has(c.role)))candidate=text;
+    }catch{candidate=clipboardCompetencies(html);}
     if(candidate){e.preventDefault();setPaste(candidate);importText(candidate,"Presse-papier Pronote");}
   }
   async function handleFile(e,mode){
