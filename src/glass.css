@@ -581,7 +581,7 @@ html{scrollbar-gutter:stable}
 .import-paste-panel{border:1px dashed #a9c5b8;background:#f6faf8b0;border-radius:16px;padding:18px}
 .import-paste-panel kbd{margin-left:auto;border:1px solid var(--line);border-radius:6px;padding:5px 8px;white-space:nowrap;font-size:.78rem;color:var(--muted);background:#fff}
 .import-paste-label{display:block;color:var(--muted);font-size:.8rem;margin:14px 0 5px}
-.import-paste-panel textarea{min-height:110px}
+.import-paste-panel textarea{min-height:80px}
 .config-mode-switch{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 12px}
 .config-mode-switch small,.competency-scale-panel small{color:var(--muted)}
 .competency-scale-panel{border:1px solid #cfe3d8;background:#f0f7f2b5;border-radius:14px;padding:14px 16px;margin:0 0 16px}
