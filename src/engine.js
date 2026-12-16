@@ -2,7 +2,15 @@ import {generateAppreciation} from "./appreciationEngine";
 export {generateAppreciation} from "./appreciationEngine";
 
 export function parseDelimited(input) {
-  const clean=String(input??"").replace(/^\uFEFF/,"");
+  let clean=String(input??"").replace(/^\uFEFF/,"");
+  // Certains presse-papiers transforment chaque tabulation en quatre espaces.
+  if(/^\s*"?\d+\s+élèves?"? {4,}"?Pos\./i.test(clean)){
+    let quoted=false;
+    clean=clean.replace(/"| {4,}/g,token=>{
+      if(token==='"'){quoted=!quoted;return token;}
+      return quoted?token:"\t".repeat(Math.max(1,Math.floor(token.length/4)));
+    });
+  }
   const first=clean.split(/\r?\n/).find(l=>l.trim())||"";
   const delimiter=first.includes("\t")?"\t":first.includes(";")?";":",";
   const rows=[];let row=[],cell="",quoted=false;
@@ -16,6 +24,58 @@ export function parseDelimited(input) {
   if(quoted)throw Error("Guillemets non fermés dans le fichier.");
   if(cell!==""||row.length){row.push(cell.trim());rows.push(row);}
   return rows.filter(r=>r.some(c=>c!==""));
+}
+// Une seule échelle interne pour le moteur rédactionnel : 0 à 20.
+const LEVELS={E:1,C:2,A:3,"A+":4};
+export function competencyLevel(value){
+  const key=String(value??"").trim().toUpperCase().replace(/\s+/g,"");
+  return Object.prototype.hasOwnProperty.call(LEVELS,key)?LEVELS[key]:null;
+}
+const domainOf=value=>String(value??"").trim().match(/^(D[1-5](?:[.,]\d+)?)(?=\s|[-–—:]|$)/i)?.[1]?.toUpperCase().replace(",",".")??null;
+const positionHeader=value=>/^(?:pos\.?|positionnement(?: global)?)$/i.test(String(value??"").trim());
+export function prepareImport(input){
+  const data=parseDelimited(input);
+  if(!data.length)return {data,first:1,mode:"notes"};
+  const width=data.reduce((max,row)=>Math.max(max,row.length),0);
+  data[0]=Array.from({length:width},(_,i)=>data[0][i]??"");
+  let first=1;
+  while(first<data.length-1&&(!String(data[first]?.[0]??"").trim()||/^\d+\s+élèves?$/i.test(String(data[first]?.[0]??"").trim())))first++;
+  const header=data[0],studentRows=data.slice(first);
+  const domainHeader=header.some(h=>domainOf(h));
+  const hasLevels=studentRows.some(row=>row.slice(1).some(v=>competencyLevel(v)!==null));
+  const mode=domainHeader&&(hasLevels||header.some(positionHeader))?"competencies":"notes";
+  if(mode==="competencies"){
+    let previous="";
+    for(let i=1;i<width;i++){
+      if(domainOf(header[i]))previous=header[i];
+      else if(header[i])previous="";
+      else if(previous&&(data.slice(1,first).some(r=>r[i])||studentRows.some(r=>competencyLevel(r[i])!==null)))header[i]=previous;
+    }
+  }
+  return {data,first,mode};
+}
+// Lire uniquement les cellules du tableau, jamais injecter le HTML dans l'interface.
+export function clipboardCompetencies(html){
+  if(!html)return "";
+  const doc=new DOMParser().parseFromString(html,"text/html");
+  for(const table of doc.querySelectorAll("table")){
+    const grid=[];
+    Array.from(table.rows).forEach((tr,i)=>{
+      const row=grid[i]||(grid[i]=[]);let col=0;
+      for(const td of tr.cells){
+        while(row[col]!==undefined)col++;
+        const value=(td.textContent||"").replace(/\s+/g," ").trim();
+        for(let y=0;y<Math.min(td.rowSpan||1,100);y++){
+          const dest=grid[i+y]||(grid[i+y]=[]);
+          for(let x=0;x<Math.min(td.colSpan||1,100);x++)dest[col+x]=y===0&&x===0?value:"";
+        }
+        col+=Math.min(td.colSpan||1,100);
+      }
+    });
+    const text=grid.map(row=>Array.from(row,v=>'"'+String(v??"").replace(/"/g,'""')+'"').join("\t")).join("\n");
+    try{if(prepareImport(text).mode==="competencies")return text;}catch{}
+  }
+  return "";
 }
 export function normalizeNumber(value){
   const s=String(value??"").trim().replace(/\u00a0/g,"").replace(",",".");
@@ -32,7 +92,7 @@ export function weightedAverage(values){
   const weight=valid.reduce((sum,x)=>sum+x.weight,0);
   return weight?valid.reduce((sum,x)=>sum+x.value*x.weight,0)/weight:null;
 }
-export function inferConfig(headers){
+export function inferConfig(headers,mode="notes"){
   return headers.map((header,i)=>{
     const h=header.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
     let role="ignore";
@@ -43,7 +103,10 @@ export function inferConfig(headers){
     else if(/\b(t3|trimestre\s*3)\b/.test(h))role="t3";
     else if(/\b(activite|activites|tp)\b/.test(h))role="activity";
     else if(/\b(evaluation|evaluations|devoir|ds)\b/.test(h))role="eval";
-    return {role,scale:20,weight:1};
+    const domain=mode==="competencies"?domainOf(header):null;
+    const competency=mode==="competencies"&&(Boolean(domain)||positionHeader(header)||/^t[123]$/.test(role));
+    if(domain)role="eval";
+    return {role,scale:competency?4:20,weight:1,...(competency?{competency:true}:{}),...(domain?{domain}:{})};
   }).map((c,i,all)=>i===0&&!all.some(x=>x.role==="name")?{...c,role:"name"}:c);
 }
 
@@ -72,7 +135,7 @@ export function detectColumnSettings(raw,index,firstDataIndex=1) {
 }
 export function applyColumnDetection(config, raw, index, firstDataIndex) {
   const d=detectColumnSettings(raw,index,firstDataIndex);
-  return {...config,scale:config.manualScale?config.scale:d.scale,weight:config.manualWeight?config.weight:d.weight,detectedScale:d.detectedScale,detectedWeight:d.detectedWeight};
+  return {...config,scale:config.manualScale?config.scale:config.competency?4:d.scale,weight:config.manualWeight?config.weight:d.weight,detectedScale:d.detectedScale,detectedWeight:d.detectedWeight};
 }
 
 export function buildRows(rawRows, config, firstDataIndex=1) {
@@ -86,16 +149,26 @@ export function buildRows(rawRows, config, firstDataIndex=1) {
     const periods=[null,null,null], evaluations=[], activities=[];
     let abs=0,noted=0;
     config.forEach((c,i)=>{
-      const value=score(row[i],c.scale),weight=Number(c.weight);
+      const level=c.competency?competencyLevel(row[i]):null;
+      const value=score(level===null?row[i]:level,c.scale),weight=Number(c.weight);
       if(/^t[123]$/.test(c.role))periods[Number(c.role[1])-1]=value;
       else if(c.role==="eval"||c.role==="activity"){
         const target=c.role==="eval"?evaluations:activities;
-        target.push({value,weight});
+        target.push({value,weight,...(c.domain?{domain:c.domain}:{})});
         if(/^abs(?:ent|ente)?\.?$/i.test(String(row[i]??"").trim()))abs++;
         else if(value!==null)noted++;
       }
     });
-    const e=weightedAverage(evaluations),a=weightedAverage(activities),overall=weightedAverage([...evaluations,...activities]);
+    const grouped=values=>{
+      const domains=new Map(),plain=[];
+      for(const entry of values){
+        if(!entry.domain){plain.push(entry);continue;}
+        if(!domains.has(entry.domain))domains.set(entry.domain,[]);
+        domains.get(entry.domain).push(entry);
+      }
+      return [...plain,...Array.from(domains.values(),entries=>({value:weightedAverage(entries),weight:1}))];
+    };
+    const e=weightedAverage(grouped(evaluations)),a=weightedAverage(grouped(activities)),overall=weightedAverage(grouped([...evaluations,...activities]));
     const known=periods.filter(x=>x!==null),latest=known.length?known[known.length-1]:overall;
     const attendance=noted+abs?100*noted/(noted+abs):null;
     const display=x=>x===null?"—":x.toFixed(2).replace(".",",");
