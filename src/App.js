@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { parseDelimited, inferConfig, buildRows, applyColumnDetection } from "./engine";
+import { prepareImport, inferConfig, buildRows, applyColumnDetection } from "./engine";
 import {inferSchoolMode} from "./schoolPeriod";
 import ColumnConfiguration, { numericRoles } from "./ColumnConfiguration";
 import Humanizer from "./Humanizer";
@@ -36,15 +36,11 @@ export default function App(){
   const go=t=>{setTab(t);window.scrollTo({top:0,behavior:"auto"});};
   function importText(text,label){
     try{
-      const data=parseDelimited(text);
-      if(data.length){const width=data.reduce((max,row)=>Math.max(max,row.length),0);data[0]=Array.from({length:width},(_,i)=>data[0][i]??"");}
+      const {data,first,mode}=prepareImport(text);
       if(data.length<2)throw Error("Le tableau doit contenir au moins une ligne d’en-tête et une ligne de données.");
       if(rows.length&&!window.confirm("Remplacer la classe en cours ? Les appréciations et le suivi des copies seront effacés."))return;
-      const initialConfig=inferConfig(data[0]).map((c,i)=>i===0?{...c,role:"name"}:c.role==="name"?{...c,role:"ignore"}:c);
-      const nameCol=initialConfig.findIndex(c=>c.role==="name");
-      let first=1;
-      if(/^\d+\s+élèves?$/i.test(String(data[1]?.[nameCol]??"").trim())){first=2;while(first<data.length-1&&!String(data[first]?.[nameCol]??"").trim())first++;}
-      setPeriodSettings({mode:inferSchoolMode(data[0],initialConfig),override:0,continues:false});
+      const initialConfig=inferConfig(data[0],mode).map((c,i)=>i===0?{...c,role:"name"}:c.role==="name"?{...c,role:"ignore"}:c);
+      setPeriodSettings({mode:inferSchoolMode(data[0],initialConfig),override:0,continues:false,inputMode:mode});
       setRaw(data);setConfig(initialConfig.map((c,i)=>applyColumnDetection(c,data,i,first)));setStartLine(first);setRows([]);setAppreciations([]);setRevision(x=>x+1);setFilename(label);setError("");setDirty(false);setPaste("");go("config");
     }catch(e){setError(e.message);}
   }
@@ -80,11 +76,11 @@ export default function App(){
     <main className="sophie-main">
       {error&&<p role="alert" className="over-limit">{error}</p>}
       {dirty&&rows.length>0&&<p role="status">La configuration a changé. Regénérez les appréciations pour appliquer les nouveaux paramètres.</p>}
-      {tab==="import"&&<section className="glass-panel"><h2>Importer une classe</h2><p>Importez un fichier CSV ou collez directement les notes récupérées depuis Pronote. Le fichier est lu dans votre navigateur.</p>
+      {tab==="import"&&<section className="glass-panel"><h2>Importer une classe</h2><p>Importez un fichier CSV ou collez directement les notes ou compétences récupérées depuis Pronote. Le fichier est lu dans votre navigateur.</p>
         <div className="import-actions"><label>Fichier CSV / TSV <input type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" onChange={handleFile}/></label></div>
         <label>Coller le tableau Pronote<textarea rows={7} value={paste} onChange={e=>setPaste(e.target.value)} placeholder="Collez ici les données du presse-papier…"/></label>
         <div className="import-actions"><button className="primary" disabled={!paste.trim()} onClick={()=>importText(paste,"Presse-papier Pronote")}>Importer le tableau</button>{raw.length>0&&<button onClick={()=>go("config")}>Reprendre la classe en cours</button>}</div>
-        <details><summary>Guide d’utilisation</summary><ol><li>Dans Pronote, ouvrez Notes, sélectionnez la classe et récupérez les notes dans le presse-papier.</li><li>Collez directement le tableau ici ou importez un fichier CSV.</li><li>Identifiez les colonnes Nom, Prénom, périodes, Évaluation et Activité. Ajustez les barèmes, coefficients et première ligne.</li><li>Générez les appréciations pour ouvrir directement l’atelier de rédaction.</li><li>Relisez, précisez et copiez chaque appréciation dans Pronote.</li></ol><p>Pour les compétences seules, créez un devoir noté dans Pronote si nécessaire.</p><p><a href="https://etreprof.fr/ressources/4327/rediger-des-appreciations-efficaces-et-constructives-en-secondaire-mode-d-emploi" target="_blank" rel="noreferrer">Conseils de rédaction pédagogique</a></p></details>
+        <details><summary>Guide d’utilisation</summary><ol><li>Dans Pronote, ouvrez Notes, sélectionnez la classe et récupérez les notes dans le presse-papier.</li><li>Collez directement le tableau ici ou importez un fichier CSV.</li><li>Identifiez les colonnes Nom, Prénom, périodes, Évaluation et Activité. Ajustez les barèmes, coefficients et première ligne.</li><li>Générez les appréciations pour ouvrir directement l’atelier de rédaction.</li><li>Relisez, précisez et copiez chaque appréciation dans Pronote.</li></ol><p>Les compétences E, C, A et A+ et les domaines répétés sont détectés automatiquement. Le positionnement global est disponible mais ignoré par défaut pour éviter un double comptage.</p><p><a href="https://etreprof.fr/ressources/4327/rediger-des-appreciations-efficaces-et-constructives-en-secondaire-mode-d-emploi" target="_blank" rel="noreferrer">Conseils de rédaction pédagogique</a></p></details>
       </section>}
       {tab==="config"&&raw.length>0&&<ColumnConfiguration key={filename+revision} raw={raw} config={config} setConfig={setConfig} startLine={startLine} setStartLine={setStartLine} onDirty={()=>setDirty(true)} filename={filename} onGenerate={generate} periodSettings={periodSettings} setPeriodSettings={setPeriodSettings}/>}
       <div hidden={tab!=="ai"}><AISettings config={ai} setConfig={setAI} onContinue={()=>go(rows.length?"humanizer":raw.length?"config":"import")} continueLabel={rows.length?"Accéder aux appréciations":raw.length?"Configurer la classe":"Importer une classe"}/></div>
