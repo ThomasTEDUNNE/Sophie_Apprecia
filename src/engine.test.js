@@ -1,4 +1,4 @@
-import { prepareImport, competencyLevel, parseDelimited, score, weightedAverage, inferConfig, buildRows, generateAppreciation, detectColumnSettings, applyColumnDetection } from "./engine";
+import { prepareImport, competencyScale, incompatibleLevels, competencyLevel, parseDelimited, score, weightedAverage, inferConfig, buildRows, generateAppreciation, detectColumnSettings, applyColumnDetection } from "./engine";
 import { localVariant, humanizeGeneratedTemplate, TONES } from "./humanizerService";
 
 test("CSV français, guillemets, prénom distinct, zéro et données manquantes",()=>{
@@ -90,4 +90,24 @@ test("import notes inchangé : ligne effectif, métadonnées et décimales",()=>
   const {data,first,mode}=prepareImport("Nom;T1;DS\n22 élèves;;2-/20\n;;\nFICTIF;13,5;12");
   expect(mode).toBe("notes");expect(first).toBe(2);
   expect(buildRows(data,inferConfig(data[0],mode),first)[0].Moyenne).toBe("13,50");
+});
+
+
+test("échelles 4 et 6 : choix explicite, détection et absence de perte silencieuse",()=>{
+  const {data,first,mode}=prepareImport("Nom\tD1\tD2\nFICTIF\tB\tD\nFICTIF 2\tA+\tAbs");
+  expect(mode).toBe("competencies");
+  expect(competencyScale(data,first)).toBe(6);
+  expect(competencyScale(data,first,"4")).toBe(4);
+  const six=inferConfig(data[0],mode,6).map((c,i)=>applyColumnDetection(c,data,i,first));
+  expect(six[1].scale).toBe(6);
+  expect(["E","D","C","B","A","A+"].map(v=>competencyLevel(v,6))).toEqual([1,2,3,4,5,6]);
+  expect(buildRows(data,six,first)[0].Moyenne).toBe("10,00");
+  expect(buildRows(data,six,first)[1].Moyenne).toBe("20,00");
+  const four=inferConfig(data[0],mode,4);
+  expect(incompatibleLevels(data,four,first)).toEqual(["B","D"]);
+  expect(()=>buildRows(data,four,first)).toThrow(/6 niveaux/);
+  const ambiguous=prepareImport("Nom\tD1\nFICTIF\tA");
+  expect(competencyScale(ambiguous.data,ambiguous.first)).toBe(4);
+  expect(competencyScale(ambiguous.data,ambiguous.first,"6")).toBe(6);
+  expect(buildRows(ambiguous.data,inferConfig(ambiguous.data[0],ambiguous.mode,6),ambiguous.first)[0].Moyenne).toBe("16,67");
 });

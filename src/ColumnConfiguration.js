@@ -1,12 +1,13 @@
 import React, { useRef, useState } from "react";
-import { applyColumnDetection, buildRows, detectColumnSettings, inferConfig } from "./engine";
+import { applyColumnDetection, buildRows, detectColumnSettings, inferConfig, incompatibleLevels, COMPETENCY_SCALES } from "./engine";
 
 export const roles=[["ignore","Ignorer"],["name","Nom et prénom"],["firstname","Prénom"],["t1","Moyenne T1 / S1"],["t2","Moyenne T2 / S2"],["t3","Moyenne T3"],["eval","Évaluation"],["activity","Activité"]];
 export const uniqueRoles=new Set(["name","firstname","t1","t2","t3"]);
 export const numericRoles=new Set(["t1","t2","t3","eval","activity"]);
 const graded=r=>["eval","activity"].includes(r);
-export default function ColumnConfiguration({raw,config,setConfig,startLine,setStartLine,onDirty,filename,onGenerate,inputMode="notes"}){
+export default function ColumnConfiguration({raw,config,setConfig,startLine,setStartLine,onDirty,filename,onGenerate,inputMode="notes",activeLevels=4,onChangeLevels}){
   const competenceMode=inputMode==="competencies";
+  const invalid=competenceMode?incompatibleLevels(raw,config,startLine):[];
   const [showMetadata,setShowMetadata]=useState(false);
   const [active,setActive]=useState(0),[hideIgnored,setHideIgnored]=useState(false);
   const [generationCue,setGenerationCue]=useState(0);
@@ -19,7 +20,7 @@ export default function ColumnConfiguration({raw,config,setConfig,startLine,setS
     return p.role&&uniqueRoles.has(p.role)&&c.role===p.role?{...c,role:"ignore"}:c;
   }));onDirty();};
   function setFirst(value){setGenerationCue(v=>v+1);const n=Math.max(1,Math.min(raw.length-1,Number(value)||1));setStartLine(n);setConfig(prev=>prev.map((c,i)=>applyColumnDetection(c,raw,i,n)));onDirty();}
-  function resetDetection(){setGenerationCue(n=>n+1);setConfig(inferConfig(raw[0],inputMode).map((c,i)=>applyColumnDetection(i===0?{...c,role:"name"}:c.role==="name"?{...c,role:"ignore"}:c,raw,i,startLine)));onDirty();}
+  function resetDetection(){setGenerationCue(n=>n+1);setConfig(inferConfig(raw[0],inputMode,activeLevels).map((c,i)=>applyColumnDetection(i===0?{...c,role:"name"}:c.role==="name"?{...c,role:"ignore"}:c,raw,i,startLine)));onDirty();}
   function focusColumn(i,fromPreview){
     setActive(i);
     if(fromPreview){setHideIgnored(false);requestAnimationFrame(()=>rowRefs.current.get(i)?.scrollIntoView({block:"nearest",behavior:"smooth"}));}
@@ -27,13 +28,15 @@ export default function ColumnConfiguration({raw,config,setConfig,startLine,setS
   }
   let example=[];try{example=buildRows(raw,config,startLine).slice(0,3);}catch{}
   return <section className="glass-panel config-panel">
-    <div className="config-title"><div><h2>Configuration des colonnes</h2><p>{filename} · {competenceMode?`${raw.slice(startLine).filter(r=>r[0]).length} élèves · ${config.filter(c=>c.domain).length} évaluations · ${new Set(config.map(c=>c.domain).filter(Boolean)).size} domaines`:config.length+" colonnes"}</p></div><div className={"generate-glass"+(generationReady?" generation-ready generation-cue-"+(generationCue%2):"")}><button className="primary" onClick={onGenerate}>Générer les appréciations <span aria-hidden="true">→</span></button></div></div>
+    <div className="config-title"><div><h2>Configuration des colonnes</h2><p>{filename} · {competenceMode?`${raw.slice(startLine).filter(r=>r[0]).length} élèves · ${config.filter(c=>c.domain).length} évaluations · ${new Set(config.map(c=>c.domain).filter(Boolean)).size} domaines`:config.length+" colonnes"}</p></div><div className={"generate-glass"+(generationReady?" generation-ready generation-cue-"+(generationCue%2):"")}><button className="primary" disabled={invalid.length>0} onClick={onGenerate}>Générer les appréciations <span aria-hidden="true">→</span></button></div></div>
+    {competenceMode&&<div className="import-actions"><label>Échelle des compétences <select aria-label="Échelle des compétences importées" value={activeLevels} onChange={e=>onChangeLevels?.(Number(e.target.value))}><option value={4}>4 niveaux</option><option value={6}>6 niveaux</option></select></label><small>{(COMPETENCY_SCALES[activeLevels]||COMPETENCY_SCALES[4]).join(" · ")} (du plus faible au plus élevé)</small></div>}
+    {invalid.length>0&&<p role="alert">Niveaux {invalid.join(", ")} incompatibles avec cette échelle. Sélectionnez 6 niveaux avant de générer.</p>}
     {competenceMode&&<p role="status"><strong>Compétences détectées.</strong> Le tableau est prêt. Pos. est ignoré par défaut ; les domaines répétés sont regroupés. Vérifiez les colonnes avant de générer.</p>}
     <div className="config-split"><div className="config-left">
     <div className="config-pane-header"><div className="section-heading config-table-heading"><strong>Colonnes à configurer</strong><small>{visible.length} / {config.length}</small></div><div className="config-pane-tools"><label className="hide-ignored"><input type="checkbox" checked={hideIgnored} onChange={e=>setHideIgnored(e.target.checked)}/> Masquer les ignorées</label></div></div>
     <div className="vertical-config"><table><thead><tr><th scope="col">Colonne</th><th scope="col">Type</th><th scope="col">Sur</th><th scope="col">Coef.</th></tr></thead><tbody>{visible.map(i=>{
       const c=config[i],d=detectColumnSettings(raw,i,startLine),meta=raw.slice(1,startLine).map(r=>r[i]).filter(Boolean);
-      return <tr key={i} ref={el=>{if(el)rowRefs.current.set(i,el);else rowRefs.current.delete(i);}} className={active===i?"active-config":""} onClick={()=>focusColumn(i,false)}><td><button className="config-column-name" onClick={()=>focusColumn(i,false)}><strong>{competenceMode?title(i):"Colonne "+(i+1)}</strong>{raw[0][i]&&<small>{raw[0][i]}</small>}</button>{meta.length>0&&(competenceMode?<details><summary>Évaluation · {meta[0]}</summary><small className="column-meta">{meta.slice(1).join(" · ")}</small></details>:<small className="column-meta">{meta.join(" · ")}</small>)}</td><td><select aria-label={"Type colonne "+(i+1)} value={c.role} onFocus={()=>focusColumn(i,false)} onChange={e=>patch(i,{role:e.target.value})}>{roles.map(([r,l])=><option key={r} value={r}>{competenceMode&&r==="eval"?"Compétence":l}</option>)}</select></td><td>{numericRoles.has(c.role)?<><input aria-label={"Barème colonne "+(i+1)} type="number" min=".01" step="any" value={c.scale} onChange={e=>patch(i,{scale:e.target.value,manualScale:true})}/><small>{c.manualScale?"Manuel":d.detectedScale?"Détecté":"Défaut"}</small></>:"—"}</td><td>{graded(c.role)?<><input aria-label={"Coefficient colonne "+(i+1)} type="number" min=".01" step="any" value={c.weight} onChange={e=>patch(i,{weight:e.target.value,manualWeight:true})}/><small>{c.manualWeight?"Manuel":d.detectedWeight?"Détecté":"Défaut"}</small></>:"—"}</td></tr>;
+      return <tr key={i} ref={el=>{if(el)rowRefs.current.set(i,el);else rowRefs.current.delete(i);}} className={active===i?"active-config":""} onClick={()=>focusColumn(i,false)}><td><button className="config-column-name" onClick={()=>focusColumn(i,false)}><strong>{competenceMode?title(i):"Colonne "+(i+1)}</strong>{raw[0][i]&&<small>{raw[0][i]}</small>}</button>{meta.length>0&&(competenceMode?<details><summary>Évaluation · {meta[0]}</summary><small className="column-meta">{meta.slice(1).join(" · ")}</small></details>:<small className="column-meta">{meta.join(" · ")}</small>)}</td><td><select aria-label={"Type colonne "+(i+1)} value={c.role} onFocus={()=>focusColumn(i,false)} onChange={e=>patch(i,{role:e.target.value})}>{roles.map(([r,l])=><option key={r} value={r}>{competenceMode&&r==="eval"?"Compétence":l}</option>)}</select></td><td>{numericRoles.has(c.role)?c.competency?<span>/{c.scale}</span>:<><input aria-label={"Barème colonne "+(i+1)} type="number" min=".01" step="any" value={c.scale} onChange={e=>patch(i,{scale:e.target.value,manualScale:true})}/><small>{c.manualScale?"Manuel":d.detectedScale?"Détecté":"Défaut"}</small></>:"—"}</td><td>{graded(c.role)?<><input aria-label={"Coefficient colonne "+(i+1)} type="number" min=".01" step="any" value={c.weight} onChange={e=>patch(i,{weight:e.target.value,manualWeight:true})}/><small>{c.manualWeight?"Manuel":d.detectedWeight?"Détecté":"Défaut"}</small></>:"—"}</td></tr>;
     })}</tbody></table>{!visible.length&&<p>Aucune colonne dans ce filtre.</p>}</div>
     </div><div className="config-right">
     <div className="preview-panel">
