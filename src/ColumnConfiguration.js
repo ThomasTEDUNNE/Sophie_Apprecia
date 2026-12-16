@@ -1,13 +1,20 @@
 import React, { useRef, useState } from "react";
-import { applyColumnDetection, buildRows, detectColumnSettings, inferConfig, incompatibleLevels, COMPETENCY_SCALES } from "./engine";
+import { applyColumnDetection, buildRows, detectColumnSettings, inferConfig, incompatibleLevels, scaleSymbols, scaleError, observedLevels } from "./engine";
 
 export const roles=[["ignore","Ignorer"],["name","Nom et prénom"],["firstname","Prénom"],["t1","Moyenne T1 / S1"],["t2","Moyenne T2 / S2"],["t3","Moyenne T3"],["eval","Évaluation"],["activity","Activité"]];
 export const uniqueRoles=new Set(["name","firstname","t1","t2","t3"]);
 export const numericRoles=new Set(["t1","t2","t3","eval","activity"]);
 const graded=r=>["eval","activity"].includes(r);
-export default function ColumnConfiguration({raw,config,setConfig,startLine,setStartLine,onDirty,filename,onGenerate,inputMode="notes",activeLevels=4,onChangeLevels}){
+export default function ColumnConfiguration({raw,config,setConfig,startLine,setStartLine,onDirty,filename,onGenerate,inputMode="notes",activeLevels=4,onChangeLevels,onChangeMode}){
   const competenceMode=inputMode==="competencies";
   const invalid=competenceMode?incompatibleLevels(raw,config,startLine):[];
+  const symbols=scaleSymbols(activeLevels),custom=Array.isArray(activeLevels),invalidScale=competenceMode?scaleError(activeLevels):"";
+  const observed=competenceMode?observedLevels(raw,config,startLine):[];
+  const [confirmed,setConfirmed]=useState(false);
+  function updateScale(next){setConfirmed(false);onChangeLevels?.(next);}
+  function editSymbol(i,value){updateScale(symbols.map((v,j)=>i===j?value:v));}
+  function moveSymbol(i,delta){const next=[...symbols];[next[i],next[i+delta]]=[next[i+delta],next[i]];updateScale(next);}
+  function chooseScale(value){if(value==="custom"){const next=[...symbols,...observed.filter(v=>!symbols.includes(v))];updateScale(next.slice(0,12));}else updateScale(Number(value));}
   const [showMetadata,setShowMetadata]=useState(false);
   const [active,setActive]=useState(0),[hideIgnored,setHideIgnored]=useState(false);
   const [generationCue,setGenerationCue]=useState(0);
@@ -28,10 +35,17 @@ export default function ColumnConfiguration({raw,config,setConfig,startLine,setS
   }
   let example=[];try{example=buildRows(raw,config,startLine).slice(0,3);}catch{}
   return <section className="glass-panel config-panel">
-    <div className="config-title"><div><h2>Configuration des colonnes</h2><p>{filename} · {competenceMode?`${raw.slice(startLine).filter(r=>r[0]).length} élèves · ${config.filter(c=>c.domain).length} évaluations · ${new Set(config.map(c=>c.domain).filter(Boolean)).size} domaines`:config.length+" colonnes"}</p></div><div className={"generate-glass"+(generationReady?" generation-ready generation-cue-"+(generationCue%2):"")}><button className="primary" disabled={invalid.length>0} onClick={onGenerate}>Générer les appréciations <span aria-hidden="true">→</span></button></div></div>
-    {competenceMode&&<div className="import-actions"><label>Échelle des compétences <select aria-label="Échelle des compétences importées" value={activeLevels} onChange={e=>onChangeLevels?.(Number(e.target.value))}><option value={4}>4 niveaux</option><option value={6}>6 niveaux</option></select></label><small>{(COMPETENCY_SCALES[activeLevels]||COMPETENCY_SCALES[4]).join(" · ")} (du plus faible au plus élevé)</small></div>}
-    {invalid.length>0&&<p role="alert">Niveaux {invalid.join(", ")} incompatibles avec cette échelle. Sélectionnez 6 niveaux avant de générer.</p>}
-    {competenceMode&&<p role="status"><strong>Compétences détectées.</strong> Le tableau est prêt. Pos. est ignoré par défaut ; les domaines répétés sont regroupés. Vérifiez les colonnes avant de générer.</p>}
+    <div className="config-title"><div><h2>Configuration des colonnes</h2><p>{filename} · {competenceMode?`${raw.slice(startLine).filter(r=>r[0]).length} élèves · ${config.filter(c=>c.domain).length} évaluations · ${new Set(config.map(c=>c.domain).filter(Boolean)).size} domaines`:config.length+" colonnes"}</p></div><div className={"generate-glass"+(generationReady?" generation-ready generation-cue-"+(generationCue%2):"")}><button className="primary" disabled={invalid.length>0||Boolean(invalidScale)||(competenceMode&&custom&&!confirmed)} onClick={onGenerate}>Générer les appréciations <span aria-hidden="true">→</span></button></div></div>
+    {onChangeMode&&<div className="config-mode-switch"><label>Type de résultats <select aria-label="Type de résultats importés" value={inputMode} onChange={e=>{setConfirmed(false);onChangeMode(e.target.value);}}><option value="notes">Notes</option><option value="competencies">Compétences</option></select></label><small>Corrigez la détection si nécessaire.</small></div>}
+    {competenceMode&&<section className="competency-scale-panel" aria-label="Échelle de maîtrise">
+      <div className="scale-heading"><div><h3>Échelle de maîtrise</h3><p>Vérifiez l’échelle de votre établissement. Les symboles seuls ne permettent pas toujours de la déterminer.</p></div><select aria-label="Échelle des compétences importées" value={custom?"custom":activeLevels} onChange={e=>chooseScale(e.target.value)}><option value={4}>4 niveaux</option><option value={5}>5 niveaux</option><option value={6}>6 niveaux</option><option value="custom">Personnalisée</option></select></div>
+      <div className="scale-symbols">{symbols.map((v,i)=><div key={i} className="scale-symbol" style={{"--level-hue":Math.round(i*125/Math.max(1,symbols.length-1))}}>{custom?<input aria-label={"Symbole niveau "+(i+1)} value={v} maxLength={24} onChange={e=>editSymbol(i,e.target.value)}/>:<strong>{v}</strong>}<small>{i+1}/{symbols.length}</small>{custom&&<div className="scale-order"><button type="button" aria-label={"Descendre le niveau "+(i+1)} disabled={i===0} onClick={()=>moveSymbol(i,-1)}>←</button><button type="button" aria-label={"Monter le niveau "+(i+1)} disabled={i===symbols.length-1} onClick={()=>moveSymbol(i,1)}>→</button><button type="button" aria-label={"Supprimer le niveau "+(i+1)} disabled={symbols.length<=2} onClick={()=>updateScale(symbols.filter((_,j)=>i!==j))}>×</button></div>}</div>)}</div>
+      <div className="scale-footer"><small>Du niveau le plus faible au plus élevé · Symboles observés : {observed.join(" · ")||"aucun"}</small>{custom&&<button type="button" disabled={symbols.length>=12} onClick={()=>updateScale([...symbols,""])}>+ Ajouter un niveau</button>}</div>
+      {custom&&<label className="scale-confirm"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Je confirme l’ordre des niveaux, du plus faible au plus élevé.</label>}
+      {invalidScale&&<p role="alert">{invalidScale}</p>}
+      {invalid.length>0&&<p role="alert">Symboles non reconnus : {invalid.join(", ")}. Modifiez l’échelle ou choisissez Personnalisée.</p>}
+      <small>Les résultats sont recalculés automatiquement. Pos. est ignoré par défaut ; les domaines répétés sont regroupés.</small>
+    </section>}
     <div className="config-split"><div className="config-left">
     <div className="config-pane-header"><div className="section-heading config-table-heading"><strong>Colonnes à configurer</strong><small>{visible.length} / {config.length}</small></div><div className="config-pane-tools"><label className="hide-ignored"><input type="checkbox" checked={hideIgnored} onChange={e=>setHideIgnored(e.target.checked)}/> Masquer les ignorées</label></div></div>
     <div className="vertical-config"><table><thead><tr><th scope="col">Colonne</th><th scope="col">Type</th><th scope="col">Sur</th><th scope="col">Coef.</th></tr></thead><tbody>{visible.map(i=>{
@@ -44,7 +58,7 @@ export default function ColumnConfiguration({raw,config,setConfig,startLine,setS
       <div className="table-scroll raw-preview" ref={previewRef}><table><thead><tr><th>Ligne</th>{config.map((c,i)=><th key={i} ref={el=>{if(el)headerRefs.current.set(i,el);else headerRefs.current.delete(i);}} className={active===i?"column-active":""}><button className="column-heading" onClick={()=>focusColumn(i,true)}><small>#{i+1}</small> {title(i)}</button></th>)}</tr></thead><tbody>{raw.slice(1).map((r,j)=>competenceMode&&!showMetadata&&j+1<startLine?null:<tr key={j} className={j+1<startLine?"metadata-row":j+1===startLine?"first-student":""}><td><button className="row-index" title="Définir comme première ligne élève" aria-label={"Commencer à la ligne "+(j+1)} onClick={()=>setFirst(j+1)}>{j+1}{j+1===startLine?" ✓":""}</button></td>{config.map((_,i)=><td key={i} className={active===i?"column-active":""}>{r[i]??""}</td>)}</tr>)}</tbody></table></div>
     </div>
     </div></div>
-    {example.length>0&&<details className="calculation-preview"><summary>Aperçu des {competenceMode?"résultats calculés":"moyennes calculées"} (3 premiers élèves)</summary><div className="table-scroll"><table><thead><tr><th>Élève</th><th>Moyenne</th><th>Évaluations</th><th>Activités</th></tr></thead><tbody>{example.map((r,i)=><tr key={i}><td>{r.Nom}</td><td>{r.Moyenne}</td><td>{r["Moy Evaluation"]}</td><td>{r["Moy Activités"]}</td></tr>)}</tbody></table></div></details>}
+    {example.length>0&&<details className="calculation-preview" open={competenceMode?true:undefined}><summary>Aperçu des {competenceMode?"résultats calculés":"moyennes calculées"} (3 premiers élèves)</summary><div className="table-scroll"><table><thead><tr><th>Élève</th><th>Moyenne</th><th>Évaluations</th><th>Activités</th></tr></thead><tbody>{example.map((r,i)=><tr key={i}><td>{r.Nom}</td><td>{r.Moyenne}</td><td>{r["Moy Evaluation"]}</td><td>{r["Moy Activités"]}</td></tr>)}</tbody></table></div></details>}
     <div className="config-bottom"><small>Les cellules vides, X et N.Not ne sont pas des zéros. Les réglages détectés restent modifiables.</small></div>
   </section>;
 }

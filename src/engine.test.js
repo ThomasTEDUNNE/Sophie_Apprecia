@@ -105,9 +105,25 @@ test("échelles 4 et 6 : choix explicite, détection et absence de perte silenci
   expect(buildRows(data,six,first)[1].Moyenne).toBe("20,00");
   const four=inferConfig(data[0],mode,4);
   expect(incompatibleLevels(data,four,first)).toEqual(["B","D"]);
-  expect(()=>buildRows(data,four,first)).toThrow(/6 niveaux/);
+  expect(()=>buildRows(data,four,first)).toThrow(/Modifiez l’échelle/);
   const ambiguous=prepareImport("Nom\tD1\nFICTIF\tA");
   expect(competencyScale(ambiguous.data,ambiguous.first)).toBe(4);
   expect(competencyScale(ambiguous.data,ambiguous.first,"6")).toBe(6);
   expect(buildRows(ambiguous.data,inferConfig(ambiguous.data[0],ambiguous.mode,6),ambiguous.first)[0].Moyenne).toBe("16,67");
+});
+
+
+test("cinq niveaux, échelles personnalisées, symboles inconnus et numériques",()=>{
+  const {data,first,mode}=prepareImport("Nom\tD1\tD2\nFICTIF\tB\tD");
+  expect(competencyScale(data,first)).toBe(5);
+  expect(buildRows(data,inferConfig(data[0],mode,5),first)[0].Moyenne).toBe("12,00");
+  const custom=prepareImport("Nom\tD1\tD2\nFICTIF\tMF\tTBM\nFICTIF B\tAbs\tMS");
+  expect(custom.mode).toBe("competencies");
+  expect(incompatibleLevels(custom.data,inferConfig(custom.data[0],custom.mode),custom.first)).toEqual(["MF","MS","TBM"]);
+  const config=inferConfig(custom.data[0],custom.mode,["MI","MF","MS","TBM"]);
+  expect(buildRows(custom.data,config,custom.first).map(r=>r.Moyenne)).toEqual(["15,00","15,00"]);
+  expect(()=>buildRows(custom.data,inferConfig(custom.data[0],custom.mode,["MI","MI"]),custom.first)).toThrow(/distincts/);
+  const nums=prepareImport("Nom\tD1\tD2\nFICTIF\t1\t3","competencies");
+  expect(buildRows(nums.data,inferConfig(nums.data[0],nums.mode,["0","1","2","3"]),nums.first)[0].Moyenne).toBe("15,00");
+  expect(()=>buildRows(nums.data,inferConfig(nums.data[0],nums.mode,["A","B"]),nums.first)).toThrow(/incompatibles/);
 });

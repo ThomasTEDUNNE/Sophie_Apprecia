@@ -559,3 +559,41 @@ html{scrollbar-gutter:stable}
 /* V2.5.9 : même largeur de travail que les autres onglets. */
 .sophie-main>.class-appreciation-workspace,.sophie-main>.class-appreciation-workspace>.class-appreciation{display:block;width:100%;max-width:none;min-width:0;margin:0;justify-self:stretch}
 .class-appreciation .class-appreciation-result,.class-appreciation .class-appreciation-result textarea{width:100%;min-width:0;max-width:none}
+
+/* Import : deux parcours visuels, un seul moteur et une zone de collage commune. */
+.import-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:22px 0}
+.import-choice-card{--import-tint:#edf5fc;--import-color:#2d648d;min-width:0;display:flex;flex-direction:column;gap:14px;padding:20px;border:1px solid #d5e5e9;border-radius:17px;background:linear-gradient(145deg,var(--import-tint),#ffffffc9 80%)}
+.import-choice-card.competencies{--import-tint:#e9f4ed;--import-color:#246e5a;border-color:#cfe4d8}
+.import-choice-heading{display:flex;align-items:center;gap:12px;min-width:0}
+.import-choice-icon{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:12px;color:var(--import-color,var(--accent));background:#ffffffb5;border:1px solid #ffffff}
+.import-choice-heading h3{margin:0 0 4px;font-size:1.13rem}
+.import-choice-heading p{margin:0;color:var(--muted);font-size:.87rem;line-height:1.4}
+.import-choice-examples{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:auto}
+.import-choice-examples span{background:#ffffffc9;border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-weight:650;font-size:.86rem}
+.import-choice-examples [data-level="0"]{background:#f8e2e0;color:#982e2e}
+.import-choice-examples [data-level="1"]{background:#f7ecd0;color:#875b15}
+.import-choice-examples [data-level="2"]{background:#e5efce;color:#4e6d24}
+.import-choice-examples [data-level="3"]{background:#d5ebdf;color:#236747}
+.import-file-button{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;background:var(--import-color);color:white;border-radius:10px;padding:11px;font-weight:650;overflow:hidden}
+.import-file-button input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.import-file-button:focus-within{outline:2px solid #347da5;outline-offset:3px}
+.import-choice-card>small{color:var(--muted);text-align:center;font-size:.78rem}
+.import-paste-panel{border:1px dashed #a9c5b8;background:#f6faf8b0;border-radius:16px;padding:18px}
+.import-paste-panel kbd{margin-left:auto;border:1px solid var(--line);border-radius:6px;padding:5px 8px;white-space:nowrap;font-size:.78rem;color:var(--muted);background:#fff}
+.import-paste-label{display:block;color:var(--muted);font-size:.8rem;margin:14px 0 5px}
+.import-paste-panel textarea{min-height:110px}
+.config-mode-switch{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 12px}
+.config-mode-switch small,.competency-scale-panel small{color:var(--muted)}
+.competency-scale-panel{border:1px solid #cfe3d8;background:#f0f7f2b5;border-radius:14px;padding:14px 16px;margin:0 0 16px}
+.scale-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.scale-heading h3{margin:0;font-size:1.05rem}
+.scale-heading p{margin:3px 0 8px;color:var(--muted);font-size:.82rem}
+.scale-symbols{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
+.scale-symbol{flex:1 1 74px;min-width:74px;max-width:180px;display:flex;flex-direction:column;align-items:center;gap:3px;background:hsl(var(--level-hue),45%,92%);color:hsl(var(--level-hue),55%,24%);border:1px solid hsl(var(--level-hue),30%,79%);border-radius:9px;padding:7px}
+.scale-symbol input{width:100%;min-width:0;text-align:center;padding:5px}
+.scale-order{display:flex;gap:3px}
+.scale-order button{padding:3px 6px;font-size:.8rem}
+.scale-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.scale-confirm{display:block;margin:10px 0;font-size:.86rem}
+.competency-scale-panel [role=alert]{color:#a03930;font-size:.86rem;margin:8px 0}
+@media(max-width:650px){.import-choice-grid{grid-template-columns:1fr;gap:10px}.import-choice-card,.import-paste-panel{padding:14px}.scale-heading select{width:100%}.import-paste-panel kbd{display:none}}
