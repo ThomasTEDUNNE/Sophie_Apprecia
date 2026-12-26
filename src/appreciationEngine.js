@@ -22,31 +22,53 @@ function analyzeAppreciation(moyenne,activity,evaluation,attendance,periods=[],c
   return {overall,e,a,trend,level,absent,incomplete,focus,single,limited,weaker,stronger};
 }
 // Les notes déterminent le bilan et le conseil, pas un inventaire des moyennes.
-const OPENINGS={
- excellent:"Les résultats sont excellents",
- veryGood:"Les résultats sont très bons",
- good:"Les résultats sont bons",
- satisfactory:"Les résultats sont satisfaisants dans l'ensemble",
- fragile:"Les résultats restent fragiles",
- insufficient:"Les résultats restent insuffisants",
- difficult:"Les résultats sont très insuffisants"
+// La première formulation de chaque liste est la référence ; les suivantes évitent
+// de répéter le même texte pour des élèves de même profil.
+const LEVELS={
+ excellent:["excellent","excellents","D'excellents résultats ont été obtenus"],
+ veryGood:["très bon","très bons","De très bons résultats ont été obtenus"],
+ good:["bon","bons","De bons résultats ont été obtenus"],
+ satisfactory:["satisfaisant","satisfaisants","Des résultats satisfaisants ont été obtenus"],
+ fragile:["fragile","fragiles","Les acquis restent fragiles"],
+ insufficient:["insuffisant","insuffisants","Les acquis restent insuffisants"],
+ difficult:["très insuffisant","très insuffisants","Les acquis sont très insuffisants"]
 };
-const BILANS={excellent:"Le bilan est excellent",veryGood:"Le bilan est très bon",good:"Le bilan est bon",satisfactory:"Le bilan est satisfaisant",fragile:"Le bilan reste fragile",insufficient:"Le bilan reste insuffisant",difficult:"Les difficultés restent importantes"};
+const LOW=new Set(["fragile","insufficient","difficult"]);
+const verb=(level,plural)=>LOW.has(level)&&level!=="difficult"?(plural?"restent":"reste"):(plural?"sont":"est");
+function openings(level){
+ const [one,many,third]=LEVELS[level];
+ return ["Les résultats "+verb(level,true)+" "+many+(level==="satisfactory"?" dans l'ensemble":""),"Le niveau d'ensemble "+verb(level)+" "+one,third];
+}
+// Bilan suivi d'un constat : l'évolution est placée en apposition, avant le constat.
+function bilans(level,trend){
+ const [one,many]=LEVELS[level],aside=trend==="up"?", en progression, ":trend==="down"?", en baisse, ":" ";
+ return [level==="difficult"&&!trend?"Les difficultés restent importantes":"Le bilan"+aside+(LOW.has(level)?"reste":"est")+" "+one,"Le niveau d'ensemble"+aside+verb(level)+" "+one,"Les résultats"+aside+verb(level,true)+" "+many];
+}
 const ADVICE={
- notions:"Une reprise des notions étudiées permettra de progresser.",
- activity:"Pour progresser, il faut reprendre les activités réalisées et revenir sur les difficultés rencontrées.",
- both:"Une reprise des notions étudiées et des activités réalisées permettra de progresser.",
- consolidate:"Il faut s'appuyer sur ces réussites pour progresser.",
- congratulate:"Félicitations, il faut poursuivre ainsi !",
- recover:"Il faut retrouver le niveau précédent.",
- continue:"Il convient de poursuivre dans cette voie.",
- activityConsolidate:"La reprise des activités réalisées permettra de progresser.",
- notionsConsolidate:"Une reprise des notions étudiées permettra de progresser."
+ notions:["Une reprise des notions étudiées permettra de progresser.","Revoir les notions après chaque cours aidera à progresser.","Il faut anticiper les révisions avant chaque évaluation pour progresser."],
+ activity:["Pour progresser, il faut reprendre les activités réalisées et revenir sur les difficultés rencontrées.","Il faut revenir sur chaque activité pour en retenir l'essentiel et progresser.","Reprendre les activités après chaque séance aidera à progresser."],
+ both:["Une reprise des notions étudiées et des activités réalisées permettra de progresser.","Revoir les notions et les activités après chaque cours aidera à progresser.","Il faut revenir sur les activités réalisées et anticiper les révisions pour progresser."],
+ consolidate:["Il faut s'appuyer sur ces réussites pour progresser.","Ces réussites sont un point d'appui pour progresser."],
+ congratulate:["Félicitations, il faut poursuivre ainsi !","Félicitations pour cette réussite !","Cette réussite mérite des félicitations."],
+ recover:["Il faut retrouver le niveau précédent.","Il faut réagir pour retrouver le niveau précédent.","L'objectif est de retrouver le niveau précédent."],
+ continue:["Il convient de poursuivre dans cette voie.","Il faut continuer ainsi pour aller encore plus loin.","Ce niveau est à maintenir."],
+ continueHigh:["Il faut poursuivre dans cette dynamique.","Il faut maintenir ce très bon niveau.","Continuer ainsi permettra de viser l'excellence."],
+ activityConsolidate:["La reprise des activités réalisées permettra de progresser.","Il faut revenir sur chaque activité pour en retenir l'essentiel et progresser.","Reprendre les activités après chaque séance aidera à progresser."]
 };
-const SHORT={notions:"Il faut reprendre les notions étudiées pour progresser.",activity:"Pour progresser, il faut reprendre les activités réalisées.",both:"Il faut reprendre les notions étudiées et les activités réalisées.",consolidate:"Il faut s'appuyer sur les réussites pour progresser.",congratulate:"Félicitations !",recover:"Il faut retrouver le niveau précédent.",continue:"Il convient de poursuivre dans cette voie.",activityConsolidate:"La reprise des activités aidera à progresser.",notionsConsolidate:"Il faut reprendre les notions étudiées pour progresser."};
+ADVICE.notionsConsolidate=ADVICE.notions;
+const DOMAINS={notions:["les notions étudiées","des notions étudiées","les notions"],activity:["les activités réalisées","des activités réalisées","les activités"],both:["les notions étudiées et les activités réalisées","des notions étudiées et des activités réalisées","les notions et les activités"]};
+DOMAINS.notionsConsolidate=DOMAINS.notions;DOMAINS.activityConsolidate=DOMAINS.activity;
+function adviceChoices(plan,p){
+ const domain=DOMAINS[plan.advice];
+ if(!domain||p.overall>=12)return ADVICE[plan.advice==="continue"&&p.overall>=16?"continueHigh":plan.advice];
+ const [full,of,short]=domain,and=plan.advice==="both"?", et ":" et ",goal=p.trend==="up"?"confirmer ces progrès":"progresser";
+ if(p.overall<8)return ["Une reprise approfondie "+of+" est nécessaire pour "+goal+".","Il est nécessaire de reprendre "+full+and+"de demander de l'aide pour "+goal+".","Il faut revoir "+short+" après chaque cours et demander de l'aide dès qu'une difficulté apparaît."];
+ if(p.overall<10)return ["Il est nécessaire de reprendre "+full+" pour "+goal+".","Il faut revoir "+short+" après chaque cours et demander de l'aide en cas de difficulté.","Il est nécessaire de revoir "+short+" après chaque cours pour "+goal+"."];
+ return ["Il faut reprendre "+full+" pour "+goal+".","Il faut revoir "+short+" après chaque cours pour "+goal+".","Il faut reprendre "+full+and+"demander de l'aide en cas de difficulté."];
+}
 function selectWritingPlan(p){
- if(p.incomplete)return {opening:p.absent?"Aucune évaluation n’a été réalisée parmi celles dont le statut est renseigné. Il faudra attendre de nouveaux résultats.":"Le manque de résultats ne permet pas d’établir un bilan complet. Il faudra attendre de nouveaux résultats.",advice:null,qualifier:null};
- let opening=OPENINGS[p.level],finding=null,advice=null;
+ if(p.incomplete)return {opening:p.absent?"Aucune évaluation n'a été réalisée sur la période en raison des absences. Il faut attendre de nouveaux résultats pour se prononcer.":"Le manque de résultats ne permet pas d'établir un bilan complet. Il faut attendre de nouveaux résultats pour se prononcer.",advice:null,qualifier:null};
+ let finding=null,advice=null;
  if(p.weaker==="both"){finding="both";advice="both";}
  else if(p.focus==="evaluation"){finding=p.a>=14?"activityStrong":p.a<12?"both":"notions";advice=p.a<12?"both":"notions";}
  else if(p.focus==="activity"){finding=p.e<12?"both":"activity";advice=p.e<12?"both":"activity";}
@@ -58,42 +80,36 @@ function selectWritingPlan(p){
  else if(p.single==="activity")advice="activityConsolidate";
  else advice="notionsConsolidate";
  if(!finding&&p.a!==null&&p.e!==null&&p.overall>=14&&p.a>=14&&p.e>=14&&Math.abs(p.a-p.e)>=3)finding=p.a>p.e?"activityStrong":"evaluationStrong";
+ const v=p.variant,pick=list=>list[(v+Math.floor(v/3))%list.length];
+ let opening;
  if(finding){
-   opening=BILANS[p.level];
-   const wording={
-     activity:"mais il ne faut pas négliger les activités",
-     notions:"mais des progrès restent possibles",
-     both:p.overall<12?"et concernent l'ensemble des acquis":"mais des progrès restent nécessaires dans l'ensemble",
-     activityStrong:p.overall<12?"malgré de bons résultats dans les activités":"avec de bons résultats dans les activités",
-     evaluationStrong:p.overall<12?"malgré de bons résultats dans les évaluations":"avec de bons résultats dans les évaluations",
-     bothStrong:p.overall<12?"malgré des réussites dans les évaluations et les activités":"avec des réussites dans les évaluations et les activités"
-   };
-   if(finding==="both"&&p.overall<12)opening=OPENINGS[p.level];
-   else opening+=", "+wording[finding];
- }else if(!p.trend&&p.level==="satisfactory")opening+=", même si une marge de progression demeure";
- else if(!p.trend&&p.level==="fragile")opening+=" et doivent être améliorés";
- if(p.trend==="up")opening+=finding?", avec une évolution encourageante":p.overall<12?", mais les progrès sont encourageants":", en progression par rapport à la période précédente";
- else if(p.trend==="down")opening+=finding?", malgré une baisse des résultats":", en baisse par rapport à la période précédente";
- const qualifier=p.absent?"les absences aux évaluations ne permettent pas un bilan complet":p.limited?"ce bilan reste à confirmer":null;
+   const low=p.overall<12,link=low?"malgré ":"avec ";
+   opening=pick(bilans(p.level,p.trend))+({
+     activity:low?", en particulier dans les activités":", mais il ne faut pas négliger les activités",
+     notions:", mais des progrès restent possibles",
+     both:low?", dans les évaluations comme dans les activités":", mais des progrès restent nécessaires dans l'ensemble",
+     activityStrong:", "+link+"de bons résultats dans les activités",
+     evaluationStrong:", "+link+"de bons résultats dans les évaluations",
+     bothStrong:", "+link+"des réussites dans les évaluations et les activités"
+   })[finding];
+   if(opening.startsWith("Le niveau d'ensemble"))opening=opening.replace(" dans l'ensemble","");
+ }else{
+   opening=pick(openings(p.level));
+   if(p.trend==="up")opening+=p.overall<12?", mais les progrès sont encourageants":", en progression par rapport à la période précédente";
+   else if(p.trend==="down")opening+=", en baisse par rapport à la période précédente";
+   else if(p.level==="satisfactory")opening+=", même si une marge de progression demeure";
+   else if(p.level==="fragile")opening+=opening.startsWith("Le niveau")?" et doit être amélioré":" et doivent être améliorés";
+ }
+ const qualifier=p.absent?"Les absences aux évaluations ne permettent toutefois pas un bilan complet":p.limited?"Ce bilan, fondé sur un seul résultat, reste à confirmer":null;
  return {opening,advice,qualifier,finding};
 }
 function writeAppreciation(p){
  const plan=selectWritingPlan(p);
  if(!plan.advice)return plan.opening;
- let first=plan.opening;
- let second=ADVICE[plan.advice];
- const domain=({notions:"les notions étudiées",notionsConsolidate:"les notions étudiées",activity:"les activités réalisées",activityConsolidate:"les activités réalisées",both:"les notions étudiées et les activités réalisées"})[plan.advice];
- if(domain&&p.overall<8)second="Une reprise approfondie des "+domain.replace(/^les /,"").replace(" et les "," et des ")+" est nécessaire pour progresser.";
- else if(domain&&p.overall<10)second="Il est nécessaire de reprendre "+domain+" pour progresser.";
- else if(domain&&p.overall<12)second="Il faut reprendre "+domain+" pour améliorer les résultats.";
- else if(plan.advice==="continue"&&p.overall>=16)second="Il faut poursuivre dans cette dynamique.";
- if(plan.qualifier)first+=(first.includes(", mais ")?" et ":", mais ")+plan.qualifier;
- // Garder les constats et préférer un conseil court uniquement en cas de cumul.
- if(first.length+second.length+2>300)second=SHORT[plan.advice];
- if(first.length+second.length+2>300)first=first.replace(" par rapport à la période précédente","").replace("les absences aux évaluations ne permettent pas un bilan complet","les absences nuancent le bilan");
- return first+". "+second;
+ const choices=adviceChoices(plan,p);
+ return [plan.opening+".",plan.qualifier&&plan.qualifier+".",choices[p.variant%choices.length]].filter(Boolean).join(" ");
 }
 export function generateAppreciation(moyenne,activity,evaluation,attendance,periods=[],context={}){
-  return writeAppreciation(analyzeAppreciation(moyenne,activity,evaluation,attendance,periods,context));
+  return writeAppreciation({...analyzeAppreciation(moyenne,activity,evaluation,attendance,periods,context),variant:context.variant||0});
 }
-export {analyzeAppreciation,writeAppreciation,selectWritingPlan};
+export {analyzeAppreciation};

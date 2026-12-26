@@ -188,7 +188,7 @@ export function buildRows(rawRows, config, firstDataIndex=1) {
   for(const c of config)if(c.competency&&["eval","activity","t1","t2","t3"].includes(c.role)&&scaleError(c.competencyLevels||4))throw Error(scaleError(c.competencyLevels||4));
   const invalid=incompatibleLevels(rawRows,config,firstDataIndex);
   if(invalid.length)throw Error("Niveaux incompatibles avec l’échelle choisie : "+invalid.join(", ")+". Modifiez l’échelle de compétences.");
-  const output=[];
+  const output=[],profiles=new Map();
   for(const row of rawRows.slice(firstDataIndex)){
     const name=String(row[nameIndex]??"").trim();
     if(!name||/^(moyenne(?: de (?:la )?classe)?|minimum|maximum|médiane|effectif|classe)$/i.test(name))continue;
@@ -219,8 +219,11 @@ export function buildRows(rawRows, config, firstDataIndex=1) {
     const known=periods.filter(x=>x!==null),latest=known.length?known[known.length-1]:overall;
     const attendance=noted+abs?100*noted/(noted+abs):null;
     const display=x=>x===null?"—":x.toFixed(2).replace(".",",");
-    const appreciation=generateAppreciation(latest,a,e,attendance,periods,{noted}).trim();
-    output.push({Nom:[name,firstname].filter(Boolean).join(" "),"Moy. T1":display(periods[0]),"Moy. T2":display(periods[1]),"Moy. T3":display(periods[2]),"Moy Evaluation":display(e),"Moy Activités":display(a),"% Présence":attendance===null?"—":Math.round(attendance)+" %","Moyenne":display(latest),"Appréciation":appreciation});
+    // À profil égal dans la classe, chaque élève reçoit la formulation suivante.
+    const write=variant=>generateAppreciation(latest,a,e,attendance,periods,{noted,variant});
+    const profile=write(0),rank=profiles.get(profile)||0;profiles.set(profile,rank+1);
+    const alternatives=[...new Set([0,1,2].map(i=>write(rank+i)))],appreciation=alternatives[0];
+    output.push({Nom:[name,firstname].filter(Boolean).join(" "),"Moy. T1":display(periods[0]),"Moy. T2":display(periods[1]),"Moy. T3":display(periods[2]),"Moy Evaluation":display(e),"Moy Activités":display(a),"% Présence":attendance===null?"—":Math.round(attendance)+" %","Moyenne":display(latest),"Appréciation":appreciation,alternatives});
   }
   if(!output.length)throw Error("Aucun élève trouvé. Vérifiez le nom et la première ligne.");
   return output;

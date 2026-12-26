@@ -188,7 +188,7 @@ test("les nouveaux boutons ajoutent puis retirent les observations de comporteme
  const base=value();
  const chip=label=>[...host.querySelectorAll(".observation-tags button")].find(b=>b.textContent.includes(label));
  await click(chip("Bavardages"));await click(chip("Comportement à revoir"));
- expect(value()).toContain("limiter les bavardages et adopter une attitude plus adaptée");
+ expect(value()).toContain("Les bavardages doivent être limités et le comportement en classe amélioré.");
  await click(chip("Bavardages"));expect(value()).not.toContain("bavardages");
  await click(chip("Comportement à revoir"));expect(value()).toBe(base);
  expect(humanizeGeneratedTemplate).not.toHaveBeenCalled();
@@ -205,4 +205,45 @@ test("les félicitations ambiguës restent cochées et signalées sans modifier 
  await click(chip);
  expect(chip.getAttribute("aria-pressed")).toBe("false");
  expect(value()).toBe(base);
+});
+
+const chipIn=(card,label)=>[...card.querySelectorAll(".observation-tags button")].find(b=>b.textContent.includes(label));
+test("les précisions sont transmises à l’IA personnelle, fondues dans le texte, et ajoutées localement si l’IA les oublie",async()=>{
+ const rows=[0,1].map(i=>({Nom:"FICTIF "+i,"Appréciation":"Résultats satisfaisants."}));
+ const ai={...DEFAULT_AI,key:"fictive",model:"gemini-test-flash-lite"};
+ await act(async()=>root.render(<Humanizer key="tags" rows={rows} ai={ai}/>));
+ const cards=()=>[...host.querySelectorAll(".student-card")],text=i=>cards()[i].querySelector("textarea").value;
+ await click(chipIn(cards()[0],"Bavardages"));await click(chipIn(cards()[0],"Autonomie"));
+ const same=t=>({direct:t,neutre:t,bienveillant:t});
+ personalBatch.mockReset();
+ personalBatch.mockResolvedValueOnce([same("Un bon trimestre malgré des bavardages."),same("Un bon trimestre.")]);
+ await click([...host.querySelectorAll("button")].find(b=>b.textContent.includes("Humaniser la classe")));
+ expect(personalBatch.mock.calls[0][1]).toEqual(["Résultats satisfaisants.","Résultats satisfaisants."]);
+ expect(personalBatch.mock.calls[0][3]).toEqual([["Autonomie","Bavardages"],[]]);
+ expect(JSON.stringify(personalBatch.mock.calls[0].slice(1))).not.toContain("FICTIF");
+ expect(text(0)).toBe("Un bon trimestre malgré des bavardages. Une bonne autonomie est à souligner.");
+ expect(text(1)).toBe("Un bon trimestre.");
+ // Une précision ajoutée ensuite est visible tout de suite et peut être refondue.
+ await click(chipIn(cards()[1],"Travail sérieux"));
+ expect(text(1)).toContain("Un travail sérieux est à souligner.");
+ expect(cards()[1].querySelector(".retry-ai").textContent).toContain("Fondre les précisions");
+ // Retirer une précision fondue revient au texte local, sans la laisser dans le bulletin.
+ await click(chipIn(cards()[0],"Bavardages"));
+ expect(text(0)).toBe("Résultats satisfaisants. Une bonne autonomie est à souligner.");
+ expect(cards()[0].querySelector(".student-notice").textContent).toContain("retour à la version SOPHIE");
+});
+test("les précisions contradictoires se remplacent",async()=>{
+ const card=host.querySelector(".student-card");
+ await click(chipIn(card,"Participation active"));await click(chipIn(card,"Participation à développer"));
+ expect(chipIn(card,"Participation active").getAttribute("aria-pressed")).toBe("false");
+ expect(value()).toBe("Résultats satisfaisants. La participation doit être développée.");
+});
+test("SOPHIE Local propose une autre formulation à chaque clic en gardant les précisions",async()=>{
+ await act(async()=>root.render(<Humanizer key="cycle" rows={[{Nom:"FICTIF","Appréciation":"Bilan un.",alternatives:["Bilan un.","Bilan deux."]}]}/>));
+ await click(chipIn(host,"Autonomie"));
+ await click(host.querySelector('[aria-label="SOPHIE Local"]'));
+ expect(value()).toBe("Bilan deux. Une bonne autonomie est à souligner.");
+ await click(host.querySelector('[aria-label="SOPHIE Local"]'));
+ expect(value()).toContain("Bilan un.");
+ expect(humanizeGeneratedTemplate).not.toHaveBeenCalled();
 });

@@ -12,7 +12,7 @@ test("comparaison exhaustive : déterminisme, confidentialité et limite Pronote
     const out=generateAppreciation(...args);
     const old=legacyAppreciation(m,a,e,attendance,periods.filter(x=>x!==null));
     count++;totalOld+=old.trim().length;totalNew+=out.length;totalV2+=previousAppreciation(...args).length;
-    if(!out||out.length>300||(out.match(/[.!?](?= |$)/g)||[]).length!==2||/\d|undefined|null|  | : |;|consolider les acquis/.test(out)||out!==generateAppreciation(...args))throw Error(JSON.stringify({args,out}));
+    if(!out||out.length>300||![2,3].includes((out.match(/[.!?](?= |$)/g)||[]).length)||/\d|undefined|null|  | : |;|consolider les acquis/.test(out)||out!==generateAppreciation(...args))throw Error(JSON.stringify({args,out}));
     for(const tone of TONES)if(localVariant(out,tone).length>500)throw Error("Variante trop longue : "+out);
   }
   expect(count).toBe(54000);
@@ -93,4 +93,23 @@ test("les deux formulations de référence de l'enseignant",()=>{
 
 test("les bons résultats en baisse appellent un retour au niveau précédent sans inventer de difficulté",()=>{
  expect(generateAppreciation(17,17,17,100,[19,17])).toContain("retrouver le niveau précédent");
+});
+
+test("des élèves de même profil reçoivent des formulations différentes, sans changer le bilan",()=>{
+ const raw=[["Nom","DS","Activité"],...["A","B","C","D","E"].map(n=>[n,"13","13"])];
+ const rows=buildRows(raw,inferConfig(raw[0]));
+ expect(new Set(rows.map(r=>r["Appréciation"])).size).toBe(5);
+ rows.forEach(r=>{expect(r["Appréciation"]).toMatch(/satisfaisant/);expect(r["Appréciation"]).toMatch(/notions|révisions/);expect(r.alternatives).toHaveLength(3);expect(r.alternatives[0]).toBe(r["Appréciation"]);});
+});
+test("toutes les formulations restent complètes, courtes et sans jargon",()=>{
+ const values=[null,4,9,11,13,15,17,19];
+ for(let variant=0;variant<9;variant++)for(const a of values)for(const e of values)for(const m of values)for(const att of [40,100])for(const periods of [[],[8,m],[18,m]]){
+  const out=generateAppreciation(m,a,e,att,periods,{variant,noted:5});
+  if(out.length>300||!/[.!]$/.test(out)||/undefined|null|\d|  |,,|, , |consolider|mais[^.]*, mais/.test(out))throw Error(out);
+ }
+});
+test("la baisse est rattachée au bilan et non au constat sur les activités",()=>{
+ expect(generateAppreciation(13,8,18,100,[17,13])).toContain("Le bilan, en baisse, est satisfaisant, mais il ne faut pas négliger les activités.");
+ expect(generateAppreciation(11,8,14,100,[])).toContain("Le bilan reste fragile, en particulier dans les activités.");
+ expect(generateAppreciation(11,11,11,40,[])).toContain("Les absences aux évaluations ne permettent toutefois pas un bilan complet.");
 });

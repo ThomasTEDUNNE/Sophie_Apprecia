@@ -68,3 +68,17 @@ test("synthèse collective : deux formats en un appel, niveau imposé et reprise
   expect(global.fetch).toHaveBeenCalledTimes(2);
  }finally{global.fetch=old;}
 });
+
+test("les précisions cochées sont transmises et une attitude inventée est écartée",async()=>{
+  const old=global.fetch;
+  global.fetch=jest.fn().mockResolvedValue({ok:true,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({items:[
+    {id:0,direct:"Bilan solide malgré des bavardages.",neutre:"Bilan correct, bavardages à limiter.",bienveillant:"Bon bilan, sans bavardages ce serait mieux."},
+    {id:1,direct:"Bilan solide.",neutre:"Bilan solide malgré des bavardages.",bienveillant:"Bon bilan."}]})}]}}]})});
+  try{
+    const out=await personalBatch({...DEFAULT_AI,key:"fictive",model:"gemini-test"},["Bilan A.","Bilan B."],undefined,[["Bavardages"],[]]);
+    const prompt=JSON.parse(global.fetch.mock.calls[0][1].body).contents[0].parts[0].text;
+    expect(prompt).toContain('{"id":0,"text":"Bilan A.","precisions":["Bavardages"]},{"id":1,"text":"Bilan B."}');
+    expect(Object.keys(out[0])).toHaveLength(3);
+    expect(Object.keys(out[1])).toEqual(["direct","bienveillant"]);
+  }finally{global.fetch=old;}
+});
